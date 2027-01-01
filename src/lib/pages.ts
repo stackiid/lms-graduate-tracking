@@ -10,7 +10,7 @@ export const pages = {
 export type PageName = keyof typeof pages
 export const descriptions: Record<PageName, string> = {
   login:
-    'Explore training, graduate placements and retention across partner institutions in this local LMS demonstration.',
+    'Manage enrollment, track placements and review graduate employment at 30, 90 and 180 days across courses and training partners.',
   dashboard:
     'Monitor student enrollment, graduation, placement rates and follow-up coverage by academic year.',
   students: 'Find student profiles, check enrollment status and manage student records.',
@@ -45,13 +45,19 @@ export function currentPage(path: string, role?: Role): PageName {
   }
   return 'missing'
 }
+const entryRobots =
+  typeof document === 'undefined'
+    ? 'index,follow'
+    : (document.querySelector('meta[name="robots"]')?.getAttribute('content') ?? 'index,follow')
 export function updateHead(name: PageName, role?: Role) {
   const title =
-    (name === 'dashboard' && role ? role + ' Dashboard' : pages[name]) + ' | LMS Placement System'
+    name === 'login'
+      ? 'LMS Graduate Tracking & Placement System'
+      : (name === 'dashboard' && role ? role + ' Dashboard' : pages[name]) + ' | LMS Placement System'
   document.title = title
   const fields = {
     'meta[name="description"]': descriptions[name],
-    'meta[name="robots"]': name === 'login' ? 'index,follow' : 'noindex,nofollow',
+    'meta[name="robots"]': name === 'login' ? entryRobots : 'noindex,nofollow',
     'meta[property="og:title"]': title,
     'meta[property="og:description"]': descriptions[name],
     'meta[name="twitter:title"]': title,

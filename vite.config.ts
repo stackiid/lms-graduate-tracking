@@ -1,11 +1,12 @@
 import { defineConfig } from 'vitest/config'
 import { fileURLToPath, URL } from 'node:url'
+import { resolveHosting } from './build/repository'
 import { siteFiles } from './build/site'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 export default defineConfig({
   base: './',
-  plugins: [react(), tailwindcss(), siteFiles(process.env.SITE_URL)],
+  plugins: [react(), tailwindcss(), siteFiles(resolveHosting(process.env))],
   optimizeDeps: {
     include: [
       'react',

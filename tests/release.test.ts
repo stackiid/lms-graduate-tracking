@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { siteRoot } from '../build/site'
+import { siteRoot } from '../build/repository'
 import { currentPage, descriptions, pages } from '../src/lib/pages'
 import { parseCounters } from '../src/lib/privacy'
 import { clearLoginLimit, throttle } from '../src/lib/submit'

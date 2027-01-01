@@ -1,82 +1,66 @@
-// Produce the share card from the built app's demo metrics in a clean, isolated profile.
+// Render the original illustration and live type at the final share dimensions.
 import { chromium } from '@playwright/test'
-import { writeFile } from 'node:fs/promises'
-import { preview } from 'vite'
-const server = await preview({ preview: { host: '127.0.0.1', port: 4186, strictPort: true } })
+import { readFile, writeFile } from 'node:fs/promises'
+
+async function inline(file, mime) {
+  return 'data:' + mime + ';base64,' + (await readFile(file)).toString('base64')
+}
+
+const [mark, artwork, font] = await Promise.all([
+  inline('public/favicon.svg', 'image/svg+xml'),
+  inline('scripts/graduate-placement.png', 'image/png'),
+  inline('node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2', 'font/woff2'),
+])
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined })
 try {
-  const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, reducedMotion: 'reduce' })
-  await page.goto('http://127.0.0.1:4186/')
-  await page.getByRole('button', { name: 'Admin', exact: true }).click()
-  await page.locator('.trend .sr-only p').first().waitFor({ state: 'attached' })
-  const points = await page.locator('.trend .sr-only p').allTextContents()
-  const values = await page.locator('.metric strong').allTextContents()
-  if (points.length !== 12 || values[1] !== '892' || values[3] !== '610')
-    throw Error('Unexpected demonstration series')
-  const rows = points.map((text) => text.match(/\d+/g).map(Number))
-  const curve = (i) => rows.map((r, n) => [5 + n * 42, 160 - (r[i] / 900) * 150].join(',')).join(' ')
-  await page.addStyleTag({
-    content: `
-  body{width:1200px;height:630px;overflow:hidden;background:#142555;color:#fff;display:grid;grid-template-columns:525px 1fr;align-items:center;gap:20px;padding:0 66px;position:relative}
-  body:before,body:after{position:absolute;content:'';width:840px;height:840px;top:-198px;right:-190px;border-radius:50%;border:1px solid #2c4982;box-shadow:0 0 0 82px #1a3365,0 0 0 83px #2c4982,0 0 0 164px #1a3365,0 0 0 165px #2c4982;z-index:-1;background:#1a3365}
-  body:after{top:-90px;right:-56px;box-shadow:none;width:600px;height:600px}
-  header{color:white;display:flex;align-items:center;gap:14px;font-size:27px;font-weight:680;letter-spacing:-1px}
-  h1{color:white;font-weight:720;font-size:61px;line-height:1.07;letter-spacing:-2.7px;margin:54px 0 36px}
-  h1 em{font-style:normal;color:#74e2c1}
-  footer{color:#d6e2fb;font-size:21px;line-height:1.45;max-width:414px}
-  article{color:#12254b;background:white;border-radius:26px;padding:34px 30px;box-shadow:0 20px 60px #07143150}
-  h2{display:flex;font-size:22px;letter-spacing:-.6px;align-items:center;justify-content:space-between}
-  h2 span{border-radius:8px;padding:6px 10px;font-size:14px;color:#2151be;background:#eef4ff;font-weight:640;letter-spacing:0}
-  section{display:flex;gap:10px;margin:25px 0 18px}
-  section div{background:#f2f6fd;border-radius:13px;padding:16px 14px;flex:1}
-  section div:last-child{background:#e5f8f1;color:#075941}
-  b{display:block;font-size:31px;letter-spacing:-1px}
-  small{font-size:14px;font-weight:550;color:#4d6383}
-  nav{display:flex;gap:25px;font-size:14px;font-weight:560}
-  nav span:before{content:'';display:inline-block;vertical-align:middle;width:11px;height:11px;border-radius:3px;background:#215bec;margin-right:8px}
-  nav span:last-child:before{background:#009568}
-  aside{display:flex;justify-content:space-between;color:#5d7091;font-size:13px;margin-top:6px}
-  `,
-  })
-  const html = `<div><header><img src="./favicon.svg" width="54" height="54" alt="">LMS</header>
-  <h1>Graduate<br>Tracking &amp;<br><em>Placement</em><br>System</h1>
-  <footer>Follow each student from enrollment to verified employment.</footer></div>
-  <article><h2>Graduate outcomes<span>2026 demo</span></h2>
-  <section><div><small>Graduated</small><b>${values[1]}</b></div><div><small>Placed</small><b>${values[3]}</b></div><div><small>Placement rate</small><b>${values[4]}</b></div></section>
-  <nav><span>Graduates</span><span>Placements</span></nav>
-  <svg width="100%" viewBox="0 0 472 162" fill="none">
-  <path d="M5 32H467 M5 74H467 M5 116H467 M5 158H467" stroke="#d7e0ee" stroke-dasharray="4 4"/>
-  ${['#215bec', '#009568'].map((c, i) => `<polyline points="${curve(i)}" stroke="${c}" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/><circle cx="467" cy="${160 - rows[11][i] / 6}" r="5" fill="${c}"/>`).join('')}
-  </svg><aside><span>Jan</span><span>Apr</span><span>Jul</span><span>Oct</span><span>Dec</span></aside></article>`
-  await page.evaluate(async (text) => {
-    document.body.innerHTML = text
+  const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 2 })
+  await page.setContent(`<!doctype html><html lang="en"><head><meta charset="UTF-8">
+  <style>
+  @font-face{font-family:Inter;src:url(${font}) format('woff2');font-weight:100 900}
+  *{box-sizing:border-box}
+  body{position:relative;margin:0;width:1200px;height:630px;overflow:hidden;color:#0d2345;font-family:Inter,sans-serif;
+       background:linear-gradient(110deg,#fff 8%,#f4faff 56%,#d6edff)}
+  main{position:absolute;left:74px;top:71px;z-index:2}
+  header{display:flex;align-items:center;gap:14px;font-size:32px;font-weight:760;letter-spacing:-1.5px}
+  h1{font-size:68px;font-weight:740;line-height:1.05;letter-spacing:-3.65px;margin:79px 0 24px}
+  h1 span{display:block;color:#1254cc}
+  p{font-size:25px;font-weight:465;line-height:1.42;letter-spacing:-.68px;color:#354c68;margin:0}
+  .art{position:absolute;width:505px;top:60px;right:45px;z-index:1;filter:drop-shadow(0 16px 14px #17447020)}
+  .ripple{position:absolute;width:640px;height:640px;border:1px solid #abcff080;border-radius:50%;right:-110px;top:0;box-shadow:0 0 0 55px #ebf6ff50,0 0 0 56px #abd0f075,0 0 0 119px #ebf6ff40,0 0 0 120px #abd0f060}
+  .shadow{position:absolute;width:445px;height:44px;bottom:62px;right:74px;background:#0b407b40;filter:blur(17px);border-radius:50%}
+  footer{display:flex;align-items:center;gap:12px;margin-top:61px;color:#1a4463;font-size:16px;font-weight:620;letter-spacing:-.3px}
+  footer b{font-weight:560;color:#406183;margin-right:8px}
+  footer span{display:flex;align-items:center;gap:7px}
+  footer span:before{content:'';width:9px;height:9px;display:inline-block;border-radius:50%;background:#059671}
+  footer i{width:32px;height:2px;background:#87cbb9}
+  </style></head>
+  <body>
+    <div class="ripple"></div><div class="shadow"></div>
+    <img src="${artwork}" class="art" alt="Graduation cap on a work briefcase with a check mark">
+    <main>
+      <header><img src="${mark}" width="51" height="51" alt="">LMS</header>
+      <h1>Graduate Tracking<span>&amp; Placement</span></h1>
+      <p>Follow each student from enrollment<br>to verified employment.</p>
+      <footer><b>Retention checks</b><span>30 days</span><i></i><span>90 days</span><i></i><span>180 days</span></footer>
+    </main>
+  </body></html>`)
+  await page.evaluate(async () => {
     await document.fonts.ready
-    await document.images[0].decode()
-  }, html)
-  await page.screenshot({ path: 'public/social-preview.png' })
-  const png = await page.screenshot()
-  const [icon, webp] = await page.evaluate(async (encoded) => {
-    const canvas = document.createElement('canvas')
-    const ctx = canvas.getContext('2d')
-    canvas.width = canvas.height = 180
-    ctx.fillStyle = '#1D56DF'
-    ctx.fillRect(0, 0, 180, 180)
-    ctx.drawImage(document.images[0], 0, 0, 180, 180)
-    const icon = canvas.toDataURL()
+    await Promise.all(Array.from(document.images, (img) => img.decode()))
+    if (!document.fonts.check('740 68px Inter')) throw Error('Missing Inter font')
+  })
+  const png = await page.screenshot({ path: 'public/social-preview.png', scale: 'device' })
+  const webp = await page.evaluate(async (data) => {
     const card = new Image()
-    card.src = 'data:image/png;base64,' + encoded
+    card.src = 'data:image/png;base64,' + data
     await card.decode()
-    canvas.width = 1200
-    canvas.height = 630
-    ctx.drawImage(card, 0, 0)
-    return [icon, canvas.toDataURL('image/webp', 0.94)]
+    const canvas = document.createElement('canvas')
+    canvas.width = card.naturalWidth
+    canvas.height = card.naturalHeight
+    canvas.getContext('2d').drawImage(card, 0, 0)
+    return canvas.toDataURL('image/webp', 0.97)
   }, png.toString('base64'))
-  for (const [file, data] of [
-    ['apple-touch-icon.png', icon],
-    ['social-preview.webp', webp],
-  ])
-    await writeFile('public/' + file, Buffer.from(data.split(',')[1], 'base64'))
+  await writeFile('public/social-preview.webp', Buffer.from(webp.split(',')[1], 'base64'))
 } finally {
   await browser.close()
-  server.httpServer.close()
 }

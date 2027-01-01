@@ -1,0 +1,42 @@
+name: Project checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      package_pages:
+        description: Prepare the tested build for the Pages job
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Lint, test and verify the site
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Verify source, production files and browser workflows
+        run: npm run verify
+      - name: Package the verified site
+        if: inputs.package_pages
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+

@@ -227,7 +227,7 @@ test('public assets resolve, static recovery works and remote HTTP upgrades befo
   await expect(p.locator('meta[name="robots"]')).toHaveAttribute('content', 'index,follow')
   await expect(p.locator('meta[property="og:image"]')).toHaveAttribute(
     'content',
-    /^https:\/\/.+\/social-preview.png$/
+    /^(?:https:\/\/.+\/|\.\/)social-preview\.png$/
   )
   for (const path of [
     '/favicon.svg',

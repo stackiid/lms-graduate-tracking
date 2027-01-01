@@ -1,30 +1,30 @@
-# Browser data and demo safeguards
+# Privacy and local data
 
-This project is a frontend assignment. Use fictional data throughout. Anyone with access to the same browser profile may be able to inspect the records, exports or session values.
+LMS runs in the browser. The application does not send student records to an application server. The static hosting provider receives requests for pages, scripts, fonts and other assets. Its access logs are separate from the optional counts described below.
 
-## Where the app stores information
+## What this browser keeps
 
-| Storage | Contents | Lifetime |
+| Location | Data | Lifetime |
 | --- | --- | --- |
-| IndexedDB, `lms-tracking-demo` | Students, catalog, enrollment history, jobs, follow-ups, users, activity log, recovery data and revision | Until changed, replaced, cleared or evicted by the browser |
-| localStorage | Remembered sign-in when selected, consent choice, preferences, saved views and optional page counts | Across visits on this site |
-| sessionStorage | Temporary sign-in, current filters, privacy mask, recent views, drafts and submission timestamps | Current tab session |
-| Downloads | Requested reports, templates, rejected rows and JSON backups | Managed as ordinary files on the user's device |
+| IndexedDB | Student and staff records, catalogs, jobs, check-ins, activity and undo data | Until replaced, cleared or evicted by the browser |
+| Local storage | Remembered sign-in, display preferences, saved views, consent and optional page counts | Across visits on the same origin |
+| Session storage | Temporary sign-in, tab filters, privacy mask, drafts, recent views and submission times | Current tab session |
+| Download folder | Reports, templates, rejected rows and backups you choose to save | Until someone removes the files |
 
-The app serves fonts and icons locally. It sets no advertising or tracking cookies and sends no analytics events to third parties. A static host will receive requests for the page and its assets. Its access logging is separate from application analytics.
+An origin consists of the protocol, host and port. Different directories under the same origin can share storage. Two copies hosted under the same GitHub Pages account can therefore see the same local database. Use separate browser profiles when independent datasets matter.
 
-## Consent and page counts
+## Optional analytics
 
-1. Choose **Essential only** or **Allow analytics** in the banner. **Customize** opens the preferences dialog. Leaving the choice unanswered keeps optional counting off.
-2. If enabled, an aggregate counter increments when opening an app view. Its key comes from a fixed list of page categories. Student identifiers, URLs, search terms, passwords, field values and timestamps are excluded. The site stores no analytics identifier.
-3. Use **Settings > Preferences > Cookies & storage** to inspect page counts. Clear the totals while keeping the choice, or turn off local analytics to remove the totals. Open tabs receive the change. The same controls are available at sign-in.
-4. The activity log records operational changes such as sign-ins and edits separately from optional navigation counts. A data reset clears records and history and reseeds the demonstration. It leaves browser-wide preferences intact. Clear the site's storage to remove all local app data. Saved downloads remain on disk.
+With no decision or **Essential only**, page counting stays off. **Allow analytics** stores a count for each page category. The counters exclude student IDs, account names, search terms, timestamps and form entries.
 
-## Validation and limits
+Open **Cookie preferences** at sign-in or **Settings > Preferences > Cookies & storage** in the workspace. **Clear view counts** deletes totals while keeping counting enabled. Switching analytics off deletes the totals and stops counting. Other open LMS tabs receive the change.
 
-- The demo password and four roles are public teaching examples. No identity provider, API token or backend is used. Role checks and masking apply within this interface.
-- Sign-in and data entry forms include an off-screen field to detect automated submissions. Sign-in allows five credential attempts in 30 seconds per tab. A successful sign-in clears that limit. Record submissions use a separate 20-attempt window over 30 seconds. A new session or manual storage changes can bypass local controls.
-- Input validation covers required fields, duplicate records, cohort capacity, dates, scores and contact formats. Database revisions prevent an old editor or stale import preview from overwriting a newer edit. Spreadsheet imports have size and row limits. CSV cells that could be interpreted as formulas are escaped.
-- The privacy mask limits visible identities and selected export fields. A full JSON backup contains readable contact and account data. Keep demo downloads private, especially during screen sharing.
-- Device time drives reminders. They appear inside the workspace. The app cannot send messages or run scheduled jobs when closed.
+The activity history records sign-ins and changes to local records independently of page counts. The application sets no advertising cookies.
 
+## Sharing and removal
+
+Use **Viewer Privacy Mask** before sharing the screen. Check each export before sending it. A backup contains readable contact and account fields, and rejected rows may contain the original input.
+
+Signing out ends the local session. **Reset demo data** replaces records with a fresh sample and clears prior activity and undo history. To remove records and preferences together, clear the site's storage in your browser. This can affect other applications on the same origin. Delete downloaded files separately.
+
+See [backup and recovery](docs/USER_GUIDE.md#backup-and-recovery) before clearing a browser profile.

@@ -1,7 +1,14 @@
 [build]
-  command = "npm run build"
+  command = "npm run build && npm run check:build"
   publish = "dist"
 
 [build.environment]
   NODE_VERSION = "24"
+
+# GitHub Pages owns the canonical URLs. Keep preview copies out of search results.
+[context.deploy-preview.environment]
+  LMS_PREVIEW = "true"
+
+[context.branch-deploy.environment]
+  LMS_PREVIEW = "true"
 
