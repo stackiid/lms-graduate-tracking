@@ -2192,3 +2192,27 @@ small {
     grid-template-columns: repeat(3, 1fr);
   }
 }
+.key-list button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.key-list button span {
+  white-space: nowrap;
+}
+.key-list {
+  max-height: 232px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.bars {
+  max-height: 295px;
+  overflow: auto;
+}
+.bars .org-bar {
+  min-height: 34px;
+}
+@media (max-width: 460px) {
+  .directory-filters .search-field input {
+    font-size: 14px;
+  }
+}

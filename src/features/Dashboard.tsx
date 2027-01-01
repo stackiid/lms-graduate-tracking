@@ -16,6 +16,7 @@ import { Choice, Empty } from '@/components/common'
 import { useDashboard } from '@/lib/dashboard'
 import { defaults, displayName, filtered, type FilterKey, type Student } from '@/lib/records'
 import { number, pct } from '@/lib/utils'
+import { yearsIn } from '@/academics/model'
 import { accounts } from '@/lib/session'
 
 const fields: [FilterKey, string][] = [
@@ -26,7 +27,7 @@ const fields: [FilterKey, string][] = [
   ['batch', 'Batch'],
 ]
 export function Heading() {
-  const { open, role, filters, setFilters, all, stats, toast } = useDashboard()
+  const { open, role, filters, setFilters, all, stats, toast, school } = useDashboard()
   return (
     <>
       <div className="headline">
@@ -55,7 +56,9 @@ export function Heading() {
                   Object.fromEntries(fields.slice(1, i).map(([field]) => [field, filters[field]]))
                 )
           const options =
-            key === 'year' ? ['2026', '2025'] : Array.from(new Set(scope.map((r) => r[key]))).sort()
+            key === 'year'
+              ? yearsIn(school)
+              : Array.from(new Set(scope.map((r) => r[key]).filter(Boolean))).sort()
           const allLabel =
             key === 'year'
               ? undefined
@@ -200,11 +203,22 @@ export function Metrics() {
   )
 }
 export function Badge({ label }: { label: string }) {
-  const color = ['Graduated', 'Verified', 'Completed', 'Formal job'].includes(label)
+  const color = [
+    'Graduated',
+    'Verified',
+    'Completed',
+    'Formal job',
+    'Running',
+    'Active',
+    'Placed',
+    'Available',
+  ].includes(label)
     ? 'green'
-    : label.endsWith(' overdue') || ['Dropped', 'Overdue'].includes(label)
+    : label.endsWith(' overdue') || ['Dropped', 'Overdue', 'Cancelled', 'Archived'].includes(label)
       ? 'red'
-      : ['Due soon', 'Due today', 'Unverified'].includes(label)
+      : ['Due soon', 'Due today', 'Unverified', 'Inactive', 'Unavailable', 'Full', 'Paused'].includes(
+            label
+          )
         ? 'amber'
         : 'blue'
   return <span className={'badge ' + color}>{label}</span>

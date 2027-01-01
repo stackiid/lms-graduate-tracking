@@ -1,104 +1,94 @@
 # LMS Graduate Tracking & Placement System
 
-Phase 1 of a frontend assignment for vocational training institutions in Pakistan. The two main screens follow the instructor's sign-in and dashboard references. The app runs in a browser, with all student data and demonstration activity stored locally.
+**Phase 2 | Academic management | Version 0.2.0**
 
-## Run the app
+A browser-based React assignment for training institutions in Pakistan. This archive includes the working Phase 1 application, the new academic modules, TypeScript source, tests and a compiled static build in `dist`.
 
-Use Node.js 24 with npm. Extract the ZIP, then open a terminal inside the directory containing package.json. These commands work in Windows Command Prompt, macOS and Linux.
+## Start on Windows, macOS or Linux
+
+Use Node.js 24 with npm. Extract the ZIP, open a terminal in the folder containing `package.json`, and run the two commands below.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open the local URL that Vite prints. Use **Sign In to Dashboard** to enter the prefilled Admin account. Alternatively, choose one of the four buttons below the form. No environment file, API key, database installation or backend is needed.
+Open the URL Vite prints. Choose **Admin** for full access. The login form is prefilled with public demo credentials. No backend, API keys, environment file or external database is required.
 
-The included dist folder is a compiled build for a static web host. After installing dependencies, run the following commands to regenerate and preview it locally.
+For a production preview, run the following commands.
 
 ```sh
 npm run build
 npm run preview
 ```
 
-Use the server URL. Opening index.html directly from the filesystem can prevent ES modules from loading. Browser data is separate for each origin, including different preview ports.
+Use the server URL to load JavaScript modules. To serve the prebuilt site on a static host, copy the contents of `dist`. The app uses hash routes. No site was published with this release.
 
-## Demo accounts
+### Continuing from Phase 1
 
-The shared public demonstration password is `Placement26!`. The app never stores the entered password. Use the role buttons to bypass the credential form during a presentation.
+1. Stop the Phase 1 development server and close its browser tabs.
+2. Start this project on the same host and port and use the same browser profile. If you used a specific port previously, you can start Vite with `npm run dev -- --port 5173 --strictPort`, substituting that port.
+3. Sign in. IndexedDB upgrades the existing demonstration database automatically, retaining the original student identifiers and saved follow-up notes. New catalog entries link each enrollment to its training records.
 
-| Role | Work email | Dashboard scope |
+Browser storage is scoped to the protocol, host and port. A different port, a different site or a private window starts a separate dataset. An upgraded database is intended for Phase 2 and later versions. If you want to keep using Phase 1 independently, use another browser profile for the new app. Clearing site data removes local records.
+
+## Sign-in accounts
+
+Use `Placement26!` for any of the public demonstration accounts or select a role directly.
+
+| Role | Work email | Capabilities |
 | --- | --- | --- |
-| Admin | salman.tariq@lms.edu.pk | All records, quick follow-up logging and demo account overview |
-| Coordinator | coordinator@lms.edu.pk | All training records and quick follow-up logging |
-| Instructor | instructor@lms.edu.pk | Three assigned batches in the initial 2026 selection, read-only |
-| Viewer | viewer@lms.edu.pk | Read-only, with masked identities, employers and salaries |
+| Admin | salman.tariq@lms.edu.pk | Academic management, profiles, dashboard, account overview and local outcome entries |
+| Coordinator | coordinator@lms.edu.pk | Academic management, profile actions and follow-up logging |
+| Instructor | instructor@lms.edu.pk | Assigned batches, student profiles and updates to current attendance and scores |
+| Viewer | viewer@lms.edu.pk | Read-only, masked student identities and contact data |
 
-**Use fictional data only.** Credentials, permissions and privacy masking demonstrate interface behavior. A person with access to the browser can inspect locally stored records. No employer is contacted and no tracking information is sent to an external service.
+Only the demo role is saved on login. Remember me uses localStorage. Other sign-ins use the current tab's sessionStorage. Sign out clears the saved role and the tab's dashboard filters. The instructor account is linked by record ID, so renaming the instructor preserves assignment scope.
 
-## A short demonstration
+**Use fictional information only.** The app simulates authentication and role restrictions in the interface. Anyone with browser storage access can inspect local records. The privacy mask hides identifying fields in the interface and student CSV downloads. CNIC validation checks the field format and local duplicates only. There is no government identity lookup. No emails, WhatsApp messages or calls are sent.
 
-1. Select **Preview error state** on the sign-in form. Dismiss the message and sign in as Admin.
-2. Compare the six initial metrics with the reference. Select **NAVTTC** in the organization filter. The result should be 480 enrolled, 350 graduated and 252 placed, giving a placement rate of 72.0%.
-3. Narrow the selection by course, instructor and batch. Changing an upstream filter resets its dependent selections. Choose **Export Report** and download the CSV to see the current totals. The report excludes personal details.
-4. Reset the filters. Select an organization bar to focus on it, select a donut legend to highlight a segment, or toggle a series in the trend legend. The trend chart shows cumulative counts.
-5. Press Ctrl + K or Command + K. Search for `LMS-2026-0417` and open Maryam Tahir's overview. Global search spans the selected academic year within the user's role. The directory previews respect the current filters.
-6. Open the bell and select **Log** for Zainab Fatima. Enter a fictional outcome and complete the check. The overdue count changes from 14 to 13 and follow-up coverage becomes 84.3%. Reload to verify that the update remains.
-7. Collapse the sidebar or use the mobile menu. Open Settings to reduce animation. Sign out using the profile menu and compare Instructor and Viewer access.
+## Demonstration walkthrough
 
-## Phase 1 figures
+1. Start as Admin in 2026. The initial dashboard shows 1,248 enrolled students across 42 batches, 892 graduates, 114 dropouts and 610 placements. The placement rate is 68.4% and follow-up coverage is 84.2%. The 2025 comparison data is separate.
+2. Open **Organizations**, **Courses** and **Instructors**. Add a partner, a course and an instructor. Use **View** to inspect relationships and performance, or **Edit** to change their details.
+3. In **Batches**, create a cohort linked to those three records. Set its capacity, campus, dates, training mode and status. Scheduled and running batches accept students if the linked records are active.
+4. In **Students**, register a fictional student and optionally select the new batch. Use a fictional 13-digit CNIC and a mobile number such as `0300 1234567`. Duplicate CNICs are blocked even when the original student is archived.
+5. Leave the batch blank to test the unassigned workflow. The student appears as Registered. In **Enrollments**, select **Enroll Student** to assign them. For bulk enrollment, select multiple registered or dropped students in the directory and choose **Enroll**.
+6. Select **Update Progress** to enter attendance and final score. Use **Transfer** to move a current enrollment. The previous record remains in the student's history. **Record Dropout** requires a reason. **Graduate** requires a final score and generates a certificate ID.
+7. On a graduate's profile, record a placement and a follow-up. Marking the student unavailable pauses outstanding reminders. Print a profile using **Print**. The print layout excludes the application controls.
+8. In **Students**, try the six filters, column sorting, page size, bulk selection and CSV export. Select **Viewer Privacy Mask** before demonstrating protected fields. To restore a record, open **Archived**.
+9. Return to the dashboard to see updated data. Try a partner chart, change the academic year, or export the filtered dashboard CSV. Press Ctrl + K or Command + K to find a student or batch.
 
-| 2026 metric | Initial result | Calculation |
-| --- | ---: | --- |
-| Enrolled | 1,248 | All students across 42 batches |
-| Graduated | 892 | Students marked Graduated |
-| Dropped | 114 | Students marked Dropped |
-| Placed | 610 | 480 verified and 130 pending verification |
-| Placement rate | 68.4% | 610 placements divided by 892 graduates |
-| Follow-up coverage | 84.2% | 751 graduates checked divided by 892 graduates |
+## How the academic records work
 
-The sign-in panel reproduces the instructor's illustrative headline figures. The dashboard calculates its values from the selected cohort. The 2025 comparison cohort is separate. The data generator creates synthetic CNIC-style identifiers beginning with 00000. Dates and due categories represent a fixed teaching scenario so the assignment remains reproducible.
+- Students have a permanent ID. The latest enrollment determines their current batch, course, academic year and status. Registration alone does not add to the enrolled count.
+- The app tracks one current enrollment per student. Use a transfer to change batches. A dropout can enroll in a different batch. Graduation completes the current training record. A batch cannot occur twice in one student's enrollment history.
+- A batch's start year sets its academic year. Once an enrollment references a batch, that year stays fixed. Attendance and scores must be whole numbers between 0 and 100.
+- Current students and graduates occupy their original cohort's seats. Transfers and dropouts release seats. Archiving removes a student from live totals while keeping history. Restoring checks capacity again.
+- Inactive organizations, instructors or courses block new intake into the associated batches. Existing history remains readable. Editing a name or code updates linked views through stable IDs.
+- Dashboard totals count individual students. Graduates with multiple placement entries are counted once using their latest placement by date. Coverage counts graduates with completed follow-up checks. The sign-in panel retains the illustrative figures in the reference design.
+- IndexedDB writes check the data revision, including for bulk changes. If another tab has saved a change, reopen the form to load the latest version before resubmitting.
 
-## Storage and recovery
+## Source and tooling
 
-- IndexedDB holds the demonstration database named `lms-tracking-demo`. Records are seeded once and update via Dexie live queries.
-- Remember me saves the role in localStorage. With this option off, the role lasts for the browser tab's session. Signing out clears the saved role and filter selections. The sidebar preference and reduced-motion choice are kept locally.
-- Filters persist through a refresh in the current tab. Reset Filters restores the default 2026 selection. Recorded follow-ups remain saved.
-- To demonstrate the untouched dataset without affecting existing entries, use a fresh browser profile or separate private window. Clearing this site's storage deletes its saved demo activity.
-- The app requires IndexedDB. If the browser blocks storage, allow site data for the demo origin and retry.
-
-## Code layout
-
-| Path | Purpose |
+| Location | Responsibility |
 | --- | --- |
-| src/main.tsx | Hash-based routes, lazy sign-in and dashboard, transitions, error recovery |
-| src/features/SignIn.tsx | React Hook Form, Zod, demo sessions |
-| src/features/Workspace.tsx | Role scope, persisted filters, live data and dialog routing |
-| src/features/Navigation.tsx | Responsive navigation, user menu and search shortcut |
-| src/features/Dashboard.tsx | Filters, animated metrics, recent lists and due checks |
-| src/features/Charts.tsx | Interactive Recharts visualizations |
-| src/features/Panel.tsx | Record previews, search, notifications, settings, export and quick logging |
-| src/lib | Dataset generation, Dexie storage, Zustand session, calculations and CSV creation |
-| src/components/ui | Locally included shadcn/ui components based on Radix primitives |
-| src/style.css | Tailwind CSS, theme, responsive layout, micro-interactions and print style |
-| tests | Vitest data tests and Playwright browser scenarios |
+| src/main.tsx | Application entry, hash routing, loading and recovery |
+| src/features | Sign-in, navigation, monitoring dashboard, charts and quick views |
+| src/academics/Students.tsx | Student directory and bulk actions |
+| src/academics/Profile.tsx | Contact information, enrollment history, placements, check-ins and printing |
+| src/academics/Catalog.tsx | Organizations, courses, instructors, batches and linked performance |
+| src/academics/Enrollments.tsx | Academic actions and enrollment listings |
+| src/academics/Editor.tsx and forms.ts | Reusable forms, custom calendar, record pickers and discard confirmation |
+| src/academics/model.ts and commands.ts | Academic relationships, validation and state changes |
+| src/lib/db.ts | IndexedDB schema, upgrade and atomic writes |
+| src/components/ui | Local shadcn/ui components built with Radix |
+| tests | Unit tests, browser workflows and accessibility checks |
 
-The stack also includes Oxlint, Font Awesome Free, Lucide React, Inter from Google Fonts served locally, Motion for React (Framer Motion), and Anime.js. The composition uses the two original screens' icon-led layouts. Neither screen calls for stock photography. Included font and icon notices are under public/licenses.
+The application uses React, Vite, strict TypeScript, Oxlint, Tailwind CSS, Font Awesome, Lucide React, Motion for React, Anime.js, React Router, Zustand, React Hook Form, Zod, Dexie, date-fns and Recharts. Inter is served locally through Fontsource. The supplied academic references use icons and initials, so no stock photos were added. Library notices are included under `public/licenses`.
 
-The initial loader tracks module readiness. Skeletons cover local database and chart loading. Network and device hints, where supported, reduce motion and adjust the loading message. Browser reduced-motion preferences are respected. There is no fixed loading delay.
+## Scope
 
-## Verification commands
+This release implements the approved Phase 2 academic workflows. Placements and follow-ups can be recorded from student profiles. The separate placement management module, scheduled work queue, advanced reports, spreadsheet importing, and wider account administration remain in Phase 3. The Excel Import link is labeled accordingly. Release and hosting work remains in Phase 4.
 
-```sh
-npm run lint
-npm run typecheck
-npm test
-npm run build
-npx playwright install chromium
-npm run test:e2e
-```
-
-Playwright starts the production preview automatically. If Chromium is already installed, the optional CHROMIUM_PATH environment variable can point to its executable. See TESTING.md for the delivery checks.
-
-## Scope of this release
-
-Sidebar items provide dashboard breakdowns, search and record previews. Excel Import is labeled for Phase 3. Full academic record editing, placement management, scheduled retention workflows, advanced reports and importing belong to later releases. The current export includes CSV and a browser print view. Sign-in and dashboard routes use hash routing, so refreshing them works with a static host. No public deployment, paid service or remote analytics is configured.
+See TESTING.md for validation, commands and limitations.

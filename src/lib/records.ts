@@ -51,7 +51,11 @@ export type Student = {
   course: string
   batch: string
   instructor: string
-  status: 'Graduated' | 'Enrolled' | 'Dropped'
+  status: 'Graduated' | 'Enrolled' | 'Dropped' | 'Registered'
+  phone?: string
+  alias?: number
+  unavailable?: boolean
+  archived?: boolean
   outcome?: Outcome
   month: number
   job?: {
@@ -76,21 +80,33 @@ export function filtered(rows: Student[], filters: Partial<Filters>) {
 }
 export const matchStudent = (r: Student, query: string, privateView: boolean) => {
   const q = query.trim().toLowerCase()
+  if (!privateView && /^[+()\s0-9-]+$/.test(q)) {
+    const digits = q.replace(/\D/g, '')
+    if (
+      digits &&
+      [
+        (r.phone || '').replace(/\D/g, ''),
+        (r.phone || '').replace('+92 ', '0').replace(/\D/g, ''),
+        r.cnic.replaceAll('-', ''),
+      ].some((v) => v.includes(digits))
+    )
+      return true
+  }
   return [
     r.batch,
     r.course,
     r.org,
     r.city,
-    ...(privateView ? [] : [r.id, r.name, r.cnic, r.cnic.replaceAll('-', '')]),
+    ...(privateView ? [displayName(r, true)] : [r.id, r.name, r.cnic, r.phone || '']),
   ].some((v) => v.toLowerCase().includes(q))
 }
 export const displayName = (row: Student, privateView: boolean) =>
-  privateView ? 'Student ' + String(row.order + 1).padStart(4, '0') : row.name
+  privateView ? 'Student ' + String(row.alias ?? row.order + 1).padStart(4, '0') : row.name
 export function summarize(rows: Student[]) {
   const grads = rows.filter((s) => s.status === 'Graduated')
   const jobs = grads.filter((s) => s.job).sort((a, b) => a.job!.order - b.job!.order)
   const checks = grads.filter((s) => s.checked).length
-  const due = grads.filter((s) => s.due)
+  const due = grads.filter((s) => s.due && !s.unavailable)
   const dropped = rows.filter((s) => s.status === 'Dropped').length
   const verified = jobs.filter((s) => s.job!.verified).length
   const overdue = due.filter((s) => s.due === 'Overdue').length

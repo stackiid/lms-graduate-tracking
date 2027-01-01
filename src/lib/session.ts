@@ -4,17 +4,17 @@ export const accounts = {
   Admin: {
     name: 'Engr. Salman Tariq',
     email: 'salman.tariq@lms.edu.pk',
-    access: 'All dashboard records and follow-up logging',
+    access: 'Academic management and graduate tracking',
   },
   Coordinator: {
     name: 'Ahmed Raza',
     email: 'coordinator@lms.edu.pk',
-    access: 'All training records and follow-up logging',
+    access: 'Training administration and follow-up logging',
   },
   Instructor: {
     name: 'Ayesha Siddiqui',
     email: 'instructor@lms.edu.pk',
-    access: 'Read-only access to assigned batches',
+    access: 'Attendance and scores for assigned batches',
   },
   Viewer: {
     name: 'Bilal Shah',
@@ -66,7 +66,10 @@ export const useSession = create<Session>((set) => ({
     set({ role })
   },
   logout: () => {
-    roles.forEach((role) => write('lms:filters:' + role, null, true))
+    roles.forEach((role) => {
+      write('lms:filters:' + role, null, true)
+      write('lms:mask:' + role, null, true)
+    })
     write(key, null)
     write(key, null, true)
     set({ role: undefined })

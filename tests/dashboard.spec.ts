@@ -95,7 +95,7 @@ test('record search, sidebar, notifications and saving a check', async ({ page }
   await expect(page.getByRole('button', { name: 'Notifications, 13 overdue' })).toBeVisible()
   await page.getByRole('button', { name: /^Follow-ups/ }).click()
   await dialog.getByText('Zainab Fatima').click()
-  await expect(dialog).toContainText('Employment confirmed.')
+  await expect(page.locator('.timeline')).toContainText('Employment confirmed.')
 })
 test('viewer masking, instructor scope and restricted routes', async ({ page }) => {
   await enter(page, 'Viewer')
@@ -159,7 +159,11 @@ test('chart interaction, filter persistence, breakdown and route recovery', asyn
   await page.getByRole('button', { name: 'Graduates', exact: true }).click()
   await expect(page.locator('.recharts-line-curve')).toHaveCount(1)
   await page.getByRole('button', { name: 'Organizations', exact: true }).click()
-  await page.getByRole('dialog').getByText('PSEB', { exact: true }).click()
+  await page
+    .locator('.listing .student-name b')
+    .filter({ hasText: /^PSEB$/ })
+    .click()
+  await page.getByText('View on dashboard').click()
   await expect(page.locator('.metric strong').first()).toHaveText('340')
   await page.reload()
   await expect(page.locator('.metric strong').first()).toHaveText('340')

@@ -20,57 +20,13 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Choice, Empty } from '@/components/common'
 import { sections, useDashboard, type Section } from '@/lib/dashboard'
-import { defaults, displayName, matchStudent, type Student } from '@/lib/records'
+import { displayName, matchStudent, type Student } from '@/lib/records'
 import { downloadReport } from '@/lib/report'
 import { accounts, roles, useSession } from '@/lib/session'
 import { initials, number, pct } from '@/lib/utils'
 import { completeCheck } from '@/lib/db'
 import { Badge, DueList, Person } from './Dashboard'
 
-const dimensions = {
-  organizations: 'org',
-  courses: 'course',
-  batches: 'batch',
-  instructors: 'instructor',
-} as const
-function Breakdown({ section }: { section: keyof typeof dimensions }) {
-  const { all, open, filters, setFilters } = useDashboard()
-  const key = dimensions[section]
-  const items = Array.from(new Set(all.map((r) => r[key]))).sort()
-  return (
-    <div className="list breakdown">
-      <p>
-        Select a row to filter the {filters.year} dashboard by {key === 'org' ? 'organization' : key}.
-      </p>
-      {items.map((item) => {
-        const rows = all.filter((r) => r[key] === item)
-        const graduated = rows.filter((r) => r.status === 'Graduated').length
-        const jobs = rows.filter((r) => r.job).length
-        return (
-          <button
-            className="result"
-            key={item}
-            onClick={() => {
-              setFilters({ ...defaults, year: filters.year, [key]: item })
-              open()
-            }}
-          >
-            <span>
-              <b>{item}</b>
-              <small>
-                {key === 'batch'
-                  ? rows[0].course + ' · ' + rows[0].instructor
-                  : number(rows.length) + ' enrolled · ' + graduated + ' graduates'}
-              </small>
-            </span>
-            <span>{pct(jobs, graduated)} placed</span>
-            <ChevronRight size={16} />
-          </button>
-        )
-      })}
-    </div>
-  )
-}
 function Finder({ section }: { section: Section }) {
   const { all, rows, stats, masked, open } = useDashboard()
   const [query, setQuery] = useState('')
@@ -96,13 +52,13 @@ function Finder({ section }: { section: Section }) {
             setPage(0)
           }}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && visible[0]) open('student', visible[0])
+            if (e.key === 'Enter' && visible[0]) open('preview', visible[0])
           }}
         />
       </div>
       <div className="list">
         {visible.map((r) => (
-          <button key={r.id} className="result" onClick={() => open('student', r)}>
+          <button key={r.id} className="result" onClick={() => open('preview', r)}>
             <span>
               <b>{displayName(r, masked)}</b>
               <small>
@@ -131,7 +87,7 @@ function Finder({ section }: { section: Section }) {
   )
 }
 function Details({ row: r }: { row: Student }) {
-  const { masked, canLog, open } = useDashboard()
+  const { masked, open } = useDashboard()
   return (
     <div className="details">
       <div className="identity">
@@ -183,7 +139,7 @@ function Details({ row: r }: { row: Student }) {
           <p>{r.log.note}</p>
         </div>
       )}
-      {r.due && canLog && <Button onClick={() => open('log', r)}>Log Follow-up</Button>}
+      <Button onClick={() => open('student', r)}>View full profile</Button>
     </div>
   )
 }
@@ -216,7 +172,7 @@ function QuickLog({ row }: { row: Student }) {
     }
   }
   return row.due ? (
-    <form onSubmit={save} className="quicklog">
+    <form onSubmit={save} className="quicklog" data-unsaved={!!note || method !== 'Call'}>
       <div>
         <b>{row.name}</b>
         <small>
@@ -316,12 +272,11 @@ function Content({ section }: { section: Section }) {
   const { role, selected, stats, canLog, open } = useDashboard()
   const simple = useSession((s) => s.simplified)
   const set = useSession((s) => s.setSimple)
-  if (Object.hasOwn(dimensions, section))
-    return <Breakdown section={section as keyof typeof dimensions} />
+
   switch (section) {
     case 'log':
       return selected ? <QuickLog row={selected} /> : null
-    case 'student':
+    case 'preview':
       return selected ? <Details row={selected} /> : null
     case 'notifications':
     case 'follow-ups':
@@ -398,6 +353,10 @@ export default function Panel() {
   const { active, open, filters, stats } = useDashboard()
   const previous = useRef<HTMLElement | null>(null)
   const [last, setLast] = useState(active)
+  const [discard, ask] = useState(false)
+  useEffect(() => {
+    ask(false)
+  }, [active])
   useEffect(() => {
     if (active) setLast(active)
   }, [active])
@@ -411,14 +370,18 @@ export default function Panel() {
     users: 'Demo roles and their dashboard permissions.',
     profile: 'Current demo session',
     settings: 'Display and storage preferences',
-    student: 'Training and career outcomes',
+    preview: 'Training and career outcomes',
     export: 'Export the current filtered view.',
   }
   return (
     <Dialog
       open={!!active}
       onOpenChange={(v) => {
-        if (!v) open()
+        if (!v) {
+          if (discard) ask(false)
+          else if (active === 'log' && document.querySelector('.quicklog[data-unsaved=true]')) ask(true)
+          else open()
+        }
       }}
     >
       <DialogContent
@@ -437,12 +400,22 @@ export default function Panel() {
         }}
       >
         <DialogHeader>
-          <DialogTitle>{sections[section]}</DialogTitle>
+          <DialogTitle>{discard ? 'Discard unsaved changes?' : sections[section]}</DialogTitle>
           <DialogDescription>
             {descriptions[section] ?? filters.year + ' · Dashboard overview'}
           </DialogDescription>
         </DialogHeader>
-        <div className="dialog-body" key={section}>
+        {discard && (
+          <div className="dialog-actions p-5">
+            <Button autoFocus variant="outline" onClick={() => ask(false)}>
+              Keep Editing
+            </Button>
+            <Button variant="destructive" onClick={() => open()}>
+              Discard Changes
+            </Button>
+          </div>
+        )}
+        <div className="dialog-body" hidden={discard} key={section}>
           <Content section={section} />
         </div>
       </DialogContent>

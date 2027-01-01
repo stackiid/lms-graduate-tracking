@@ -1,31 +1,36 @@
-# Phase 1 verification
+# Phase 2 verification
 
-The production build was checked with Node.js 24, npm 11 and Chromium on Linux. The test suite uses fresh browser contexts so it does not change the user's saved data.
+All 14 unit tests and 17 Chromium browser tests passed. Oxlint, strict TypeScript and the production build also passed.
 
-| Check | Result |
-| --- | --- |
-| TypeScript strict type checking | Passed |
-| Oxlint with warnings denied | Passed |
-| Vite production bundle | Passed |
-| Vitest | 6 of 6 passed |
-| Playwright | 8 of 8 passed |
-| Automated axe smoke checks | Passed for sign-in and dashboard under the selected WCAG 2.0 and 2.1 A and AA rules |
+## Run the checks
 
-## Tested workflows
+Use Node.js 24 with npm from the extracted project root.
 
-- Valid and invalid credentials, visibility toggle, previewing an error, remembering a session, refresh and sign-out.
-- All four demo roles, masked viewer records, instructor scope and restricted-route handling.
-- Initial figures, seat counts, course breakdowns, unique identifiers and consistent placement records.
-- All five dashboard filters, opening an organization breakdown, resetting, changing year and preserving selections through refresh.
-- Keyboard search, detail dialogs, sidebar collapse, mobile drawer, reduced animation preference and Escape dismissal.
-- Notification counts and saving a follow-up with validation. The notes and updated coverage were verified after a reload.
-- Filtered CSV content and an actual browser download, including checks that the report omits student identifiers.
-- Chart selection, invalid-route recovery, simulated slow network and limited device hints.
+```sh
+npm ci
+npm run lint
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
 
-The browser suite checks dashboard document width at 320, 375, 390, 425, 720, 768, 850, 1024, 1050, 1280, 1440, 1920 and 2560 CSS pixels. The desktop and mobile layouts were also inspected visually.
+The browser suite starts a Vite preview at 127.0.0.1 on port 4174. Leave that port available. To use an existing local Chromium installation, set the optional CHROMIUM_PATH variable to its executable. Browser tests use isolated temporary contexts.
+
+## What was checked
+
+- **Core tooling** - Strict TypeScript, Oxlint with warnings denied, unit tests, the production build, a development-mode sign-in and a local student registration.
+- **Regression coverage** - Four demo roles, sign-in errors, persistent and temporary login, sidebar controls, dashboard filters and charts, CSV download, keyboard search, notifications, reduced motion, slow network simulation and invalid routes.
+- **Existing records** - The browser suite constructs a Phase 1 IndexedDB database, stores a previous follow-up, opens the new version and verifies that the note and coverage figure are preserved.
+- **Directory controls and concurrent edits** - Browser tests cover sorting, filters, the custom calendar, bulk enrollment and attempts to overwrite a newer edit from a second tab.
+- **Academic workflows** - Organization, course, instructor and batch creation. Editing a linked course updates the dashboard. Validation covers date order, capacity, duplicate batch enrollment, CNIC duplicates, phone formatting, invalid grades, missing reasons and restricted roles.
+- **Student lifecycle** - Registration with and without a batch, directory filtering, editing, archiving, restoring, masking, downloading selected records, attendance, scores, transfer, graduation, certificate ID, dropout, profile placements and follow-up notes.
+- **Visual inspection** - The desktop directory, student profile, academic tables, mobile card layout and registration dialog were reviewed in Chromium. A print-to-PDF preview of Maryam Tahir's profile fit on one page. Longer histories may span several pages.
+- **Responsive coverage** - Directory, enrollment, organization, course, instructor and batch views were checked for horizontal overflow at 320, 390, 768, 1024, 1050, 1280 and 1440 CSS pixels. The dashboard suite also checks sizes up to 2560 pixels.
+- **Accessibility** - Automated axe smoke checks on the sign-in page, dashboard, student directory, registration form and student profile using selected WCAG 2.0 and 2.1 A and AA rules.
 
 ## Limits
 
-The browser checks used Chromium emulation. Safari, Firefox, physical handsets, printers and public hosting were outside this pass. Automated accessibility checks cover only the tested states and rules. Full release testing and Lighthouse targets are planned for Phase 4.
+The tests use headless Chromium on Linux with desktop and emulated mobile viewports. Safari, Firefox, physical devices and public hosting were outside this pass. Automated accessibility tests are limited to the rules and states above. The final release audit remains planned for Phase 4.
 
-Vite may show two third-party comment annotation warnings from Zod. Rollup strips the comments and completes the build. Only assets inside dist are needed for static hosting.
+Rollup reports two comment annotation warnings inside the Zod dependency. It removes those comments and produces the production assets. The app has no external authentication, identity verification or messaging service.

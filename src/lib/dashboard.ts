@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { Filters, Student, Summary } from './records'
+import type { School, Learner } from '@/academics/model'
 import type { Role } from './session'
 export const sections = {
   students: 'Students',
@@ -16,7 +17,8 @@ export const sections = {
   search: 'Global search',
   profile: 'My profile',
   notifications: 'Notifications',
-  student: 'Student overview',
+  student: 'Student Profile',
+  preview: 'Student overview',
   log: 'Log follow-up',
   export: 'Export report',
 }
@@ -32,7 +34,10 @@ export type DashboardContext = {
   rows: Student[]
   stats: Summary
   active?: Section
-  selected?: Student
+  selected?: Learner
+  page?: Section
+  school: School
+  setPrivacy: (hide: boolean) => void
   open: (section?: Section, row?: Student) => void
   toast: (text: string) => void
 }

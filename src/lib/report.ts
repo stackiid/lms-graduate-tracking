@@ -1,5 +1,5 @@
 import { format } from 'date-fns'
-import { courses, orgs, outcomes, type Summary, type Filters, type Student } from './records'
+import { outcomes, type Summary, type Filters, type Student } from './records'
 import { pct } from './utils'
 export function monthly(s: Summary) {
   return Array.from({ length: 12 }, (_, i) => ({
@@ -11,7 +11,7 @@ export function monthly(s: Summary) {
 export function performance(s: Summary, org: string) {
   return [s.grads.filter((r) => r.org === org).length, s.jobs.filter((r) => r.org === org).length]
 }
-function encode(value: string | number) {
+export function encode(value: string | number) {
   const str = String(value)
   return '"' + (/^[=+@\-\t\r]/.test(str) ? "'" : '') + str.replaceAll('"', '""') + '"'
 }
@@ -40,13 +40,16 @@ export function reportCsv(s: Summary, filters: Filters, rows: Student[]) {
     ['Overdue', s.overdue],
     [],
     ['Organization', 'Graduated', 'Placed', 'Placement rate'],
-    ...orgs.map((org) => {
+    ...Array.from(new Set(rows.map((r) => r.org))).map((org) => {
       const [gr, j] = performance(s, org)
       return [org, gr, j, pct(j, gr)]
     }),
     [],
     ['Course', 'Enrolled'],
-    ...courses.map((c) => [c, rows.filter((r) => r.course === c).length]),
+    ...Array.from(new Set(rows.map((r) => r.course))).map((c) => [
+      c,
+      rows.filter((r) => r.course === c).length,
+    ]),
     [],
     ['Outcome', 'Graduates'],
     ...outcomes.map((o) => [o, s.grads.filter((r) => r.outcome === o).length]),

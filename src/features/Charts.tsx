@@ -10,14 +10,15 @@ import {
   Pie,
 } from 'recharts'
 import { m } from 'motion/react'
-import { courses, orgs, outcomes } from '@/lib/records'
+import { outcomes } from '@/lib/records'
 import { number, pct } from '@/lib/utils'
 import { monthly, performance } from '@/lib/report'
 import { useDashboard } from '@/lib/dashboard'
 import { Empty, Hint } from '@/components/common'
 
 function Organizations() {
-  const { stats, filters, setFilters, compact } = useDashboard()
+  const { stats, filters, setFilters, compact, school } = useDashboard()
+  const orgs = school.items.filter((i) => i.kind === 'organizations').map((i) => i.name)
   return (
     <section className="panel graph">
       <div className="graph-head">
@@ -74,7 +75,8 @@ function Organizations() {
   )
 }
 function Ring({ status = false }: { status?: boolean }) {
-  const { rows, stats, compact } = useDashboard()
+  const { rows, stats, compact, school } = useDashboard()
+  const courses = school.items.filter((i) => i.kind === 'courses').map((i) => i.name)
   const [active, highlight] = useState<number>()
   const [pinned, pin] = useState<number>()
   const focus = active ?? pinned
@@ -84,7 +86,7 @@ function Ring({ status = false }: { status?: boolean }) {
     : ['#1d4ed8', '#00966b', '#174765', '#0793ac', '#d77904', '#42994a']
   const data = (status ? outcomes : courses).map((name, i) => ({
     name,
-    fill: palette[i],
+    fill: palette[i % palette.length],
     value: base.filter((r) => (status ? r.outcome : r.course) === name).length,
   }))
   const total = base.length

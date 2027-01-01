@@ -80,7 +80,8 @@ const groups: [string, [Destination, LucideIcon][]][] = [
   ],
 ]
 function Nav({ small = false, close }: { small?: boolean; close?: () => void }) {
-  const { open, active, role, stats } = useDashboard()
+  const { open, page, role, stats } = useDashboard()
+  const active = page === 'student' ? 'students' : page
   return (
     <nav aria-label="Main navigation">
       {groups.map(([heading, items]) => (
@@ -158,7 +159,7 @@ export function Sidebar() {
   )
 }
 export function Header() {
-  const { role, open, active, masked, stats } = useDashboard()
+  const { role, open, active, masked, stats, page } = useDashboard()
   const logout = useSession((s) => s.logout)
   const { offline } = useConditions()
   const [drawer, set] = useState(false)
@@ -167,7 +168,7 @@ export function Header() {
     function key(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
-        if (!active) {
+        if (!active && !document.querySelector('[role="dialog"]')) {
           set(false)
           open('search')
         }
@@ -196,9 +197,9 @@ export function Header() {
       <div className="crumbs">
         <span>LMS</span>
         <ChevronRight />
-        <span>Overview</span>
+        <span>{page ? 'Training & Academics' : 'Overview'}</span>
         <ChevronRight />
-        <strong>Dashboard</strong>
+        <strong>{page ? sections[page] : 'Dashboard'}</strong>
       </div>
       <div className="tools">
         {offline && (
