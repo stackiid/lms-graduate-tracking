@@ -72,6 +72,7 @@ export function siteFiles(hosting: Hosting): Plugin {
             '/favicon.svg',
             '/apple-touch-icon.png',
             '/social-preview.png',
+            '/social-preview-1280x640.png',
             '/social-preview.webp',
           ].includes(pathname) ||
           pathname.startsWith('/assets/') ||

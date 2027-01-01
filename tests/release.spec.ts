@@ -229,17 +229,23 @@ test('public assets resolve, static recovery works and remote HTTP upgrades befo
     'content',
     /^(?:https:\/\/.+\/|\.\/)social-preview\.png$/
   )
-  for (const path of [
-    '/favicon.svg',
-    '/robots.txt',
-    '/sitemap.xml',
-    '/apple-touch-icon.png',
-    '/social-preview.webp',
-    '/social-preview.png',
-  ]) {
+  for (const path of ['/favicon.svg', '/robots.txt', '/sitemap.xml', '/apple-touch-icon.png']) {
     const response = await request.get(path)
     expect(response.ok(), path).toBe(true)
     expect(response.headers()['content-type']).not.toContain('text/html')
+  }
+  for (const [path, width, height] of [
+    ['/social-preview.png', 2400, 1260],
+    ['/social-preview-1280x640.png', 1280, 640],
+    ['/social-preview.webp', 1000, 658],
+  ] as const) {
+    const size = await p.evaluate(async (path) => {
+      const image = new Image()
+      image.src = path
+      await image.decode()
+      return [image.naturalWidth, image.naturalHeight]
+    }, path)
+    expect(size, path).toEqual([width, height])
   }
   const absent = await request.get('/unknown/path', { headers: { Accept: 'text/html' } })
   expect(absent.status()).toBe(404)
