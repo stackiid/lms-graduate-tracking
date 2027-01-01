@@ -1,4 +1,4 @@
-import { Component, StrictMode, lazy, Suspense, useEffect, type ReactNode } from 'react'
+import { Component, StrictMode, lazy, Suspense, useEffect, useRef, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HashRouter, Link, Navigate, useLocation } from 'react-router-dom'
 import { LazyMotion, domAnimation, m, MotionConfig, AnimatePresence } from 'motion/react'
@@ -9,7 +9,10 @@ import { Button } from './components/ui/button'
 import { TooltipProvider } from './components/ui/tooltip'
 import './style.css'
 
-const SignIn = lazy(() => import('./features/SignIn'))
+import SignIn from './features/SignIn'
+import { currentPage, updateHead } from './lib/pages'
+import { countView } from './lib/privacy'
+import './release.css'
 const Workspace = lazy(() => import('./features/Workspace'))
 class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false }
@@ -20,7 +23,7 @@ class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
     if (!this.state.failed) return this.props.children
     return (
       <main className="recovery">
-        <img src="./favicon.svg" alt="LMS" />
+        <img src="./favicon.svg" alt="LMS" width="50" height="50" />
         <h1>We couldn't open this view</h1>
         <p>
           Check your connection and allow site storage for this demo. Your saved records have not been
@@ -54,8 +57,17 @@ function App() {
   useEffect(() => {
     document.documentElement.classList.toggle('low-power', compact)
   }, [compact])
+  const seen = useRef('')
   useEffect(() => {
-    document.title = page + ' | LMS Placement System'
+    if (redirect) return
+    const name = currentPage(pathname, role)
+    updateHead(name, role)
+    if (seen.current !== pathname) {
+      countView(name)
+      seen.current = pathname
+    }
+  }, [redirect, pathname, role])
+  useEffect(() => {
     window.scrollTo(0, 0)
   }, [page])
 
@@ -68,7 +80,7 @@ function App() {
       <AnimatePresence mode="wait" initial={false}>
         <m.div
           key={page}
-          initial={{ opacity: 0, y: 5 }}
+          initial={compact ? false : { opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -5 }}
           transition={{ duration: compact ? 0 : 0.14 }}
@@ -79,10 +91,10 @@ function App() {
             ) : signingIn ? (
               <SignIn />
             ) : (
-              <main className="recovery">
-                <img src="./favicon.svg" alt="LMS" />
+              <main className="recovery not-found">
+                <img src="./favicon.svg" alt="LMS" width="50" height="50" />
                 <h1>404 - Page not found</h1>
-                <p>We couldn't find this page.</p>
+                <p>Check the address or return to the placement system to find your page.</p>
                 <Button asChild>
                   <Link to={home}>Return to {role ? 'dashboard' : 'sign in'}</Link>
                 </Button>

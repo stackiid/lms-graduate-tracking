@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState, lazy, Suspense } from 'react'
+import { useEffect, useMemo, useState, lazy, Suspense, useRef, type ReactNode } from 'react'
 import { useNavigate, useLocation, Navigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { AnimatePresence, m } from 'motion/react'
+import { AnimatePresence, m, useIsPresent } from 'motion/react'
 import { CircleCheck, X } from 'lucide-react'
 import { read, write, useSession, type Role } from '@/lib/session'
 import { useConditions } from '@/lib/readiness'
@@ -18,7 +18,44 @@ import { Header, Sidebar } from './Navigation'
 import { Heading, Metrics, Recent } from './Dashboard'
 const Charts = lazy(() => import('./Charts'))
 import Panel from './Panel'
+import { Consent } from '@/components/Privacy'
 
+function PageFrame({
+  children,
+  compact,
+  direction,
+}: {
+  children: ReactNode
+  compact: boolean
+  direction: number
+}) {
+  const present = useIsPresent()
+  return (
+    <m.div
+      className="page-frame"
+      inert={!present}
+      custom={direction}
+      variants={{
+        start: (d: number) => ({ opacity: 0, x: 12 * d }),
+        ready: {
+          opacity: 1,
+          x: 0,
+          transition: { duration: compact ? 0 : 0.205, ease: [0.2, 0.72, 0.23, 1] },
+        },
+        leave: (d: number) => ({
+          opacity: 0,
+          x: -9 * d,
+          transition: { duration: compact ? 0 : 0.105, ease: 'easeIn' },
+        }),
+      }}
+      initial={compact ? false : 'start'}
+      animate="ready"
+      exit={compact ? undefined : 'leave'}
+    >
+      {children}
+    </m.div>
+  )
+}
 export default function Workspace({ role }: { role: Role }) {
   const uid = useSession((s) => s.uid)
   const [day, refresh] = useState(today)
@@ -123,9 +160,19 @@ export default function Workspace({ role }: { role: Role }) {
       })
     } else if (!active) window.scrollTo({ top: 0, behavior: compact ? 'instant' : 'smooth' })
   }
+  const order = page ? Object.keys(sections).indexOf(page) + 1 : 0
+  const lastOrder = useRef(order)
+  const direction = order < lastOrder.current ? -1 : 1
+  const pageKey = page === 'student' ? 'student-' + baseId : page || 'dashboard'
+  const previous = useRef(pageKey)
   useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [page, baseId])
+    lastOrder.current = order
+    if (previous.current !== pageKey) {
+      previous.current = pageKey
+      if (!active) document.getElementById('content')?.focus({ preventScroll: true })
+      window.scrollTo(0, 0)
+    }
+  }, [pageKey, order, active])
   useEffect(() => {
     if (
       all &&
@@ -141,11 +188,6 @@ export default function Workspace({ role }: { role: Role }) {
     const id = setTimeout(() => toast(''), 3500)
     return () => clearTimeout(id)
   }, [text])
-  useEffect(() => {
-    document.title =
-      (section && Object.hasOwn(sections, section) ? sections[section] : role + ' Dashboard') +
-      ' | LMS Placement System'
-  }, [section, role])
   if (section && isAcademic(section) && (rest.length || (studentId && section !== 'student')))
     return <Navigate to="/404" replace />
   if (
@@ -206,21 +248,26 @@ export default function Workspace({ role }: { role: Role }) {
         <div className="workspace-body">
           <Header />
           <main className="dashboard" tabIndex={-1} id="content">
-            {page && isAcademic(page) ? (
-              <Suspense fallback={<Placeholder />}>
-                <Academy key={page} page={page} student={find(baseId)} />
-              </Suspense>
-            ) : (
-              <>
-                <Heading />
-                <Metrics />
-                <Suspense fallback={<Placeholder chart />}>
-                  <Charts />
-                </Suspense>
-                <Recent />
-              </>
-            )}
+            <AnimatePresence initial={false} mode="wait" custom={direction}>
+              <PageFrame key={pageKey} direction={direction} compact={compact}>
+                {page && isAcademic(page) ? (
+                  <Suspense fallback={<Placeholder />}>
+                    <Academy key={page} page={page} student={find(baseId)} />
+                  </Suspense>
+                ) : (
+                  <>
+                    <Heading />
+                    <Metrics />
+                    <Suspense fallback={<Placeholder chart />}>
+                      <Charts />
+                    </Suspense>
+                    <Recent />
+                  </>
+                )}
+              </PageFrame>
+            </AnimatePresence>
           </main>
+          <Consent workspace />
         </div>
         <Panel />
         <AnimatePresence>
@@ -229,7 +276,7 @@ export default function Workspace({ role }: { role: Role }) {
               key={text}
               className="toast"
               role="status"
-              initial={{ opacity: 0, y: 12 }}
+              initial={compact ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 12 }}
             >

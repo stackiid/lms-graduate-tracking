@@ -24,6 +24,7 @@ import { defaults } from '@/lib/records'
 import { today, yearsIn, type School } from '@/academics/model'
 import { saveAs, Tabs } from '@/outcomes/widgets'
 import { preference, usePrefs } from './preferences'
+import { PrivacyPanel } from '@/components/Privacy'
 import { History } from './History'
 import { snapshot, decode } from './backup'
 function Toggle({
@@ -283,6 +284,7 @@ export default function Settings() {
               and import templates use YYYY-MM-DD.
             </p>
           </section>
+          <PrivacyPanel />
         </div>
       )}
     </>

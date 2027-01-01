@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
+import { Consent } from '@/components/Privacy'
+import { useConditions } from '@/lib/readiness'
+import { Trap, rejectAutomated, throttle, clearLoginLimit, spamMessage } from '@/lib/submit'
 import { m, AnimatePresence } from 'motion/react'
 import { FontAwesomeIcon as Icon } from '@fortawesome/react-fontawesome'
 import {
@@ -17,10 +18,6 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 
-const schema = z.object({
-  email: z.string().trim().email('Enter a valid work email.'),
-  password: z.string().min(1, 'Enter your password.'),
-})
 const icons = {
   Admin: faUserShield,
   Coordinator: faHeadset,
@@ -28,6 +25,7 @@ const icons = {
   Viewer: faEye,
 }
 export default function SignIn() {
+  const { compact } = useConditions()
   const [see, setSee] = useState(false)
   const [remember, setRemember] = useState(true)
   const login = useSession((s) => s.login)
@@ -36,17 +34,36 @@ export default function SignIn() {
     handleSubmit,
     setError,
     clearErrors,
-    formState: { errors },
-  } = useForm<z.infer<typeof schema>>({
-    resolver: zodResolver(schema),
+    formState: { errors, isSubmitting },
+  } = useForm<{ email: string; password: string }>({
+    resolver: async (...args) => {
+      try {
+        return (await import('@/lib/loginSchema')).validateLogin(...args)
+      } catch {
+        return {
+          values: {},
+          errors: { email: { type: 'load', message: 'Check your connection and retry.' } },
+        }
+      }
+    },
     defaultValues: { email: accounts.Admin.email, password: demoPass },
   })
   function fail() {
     setError('root', { message: 'Incorrect email or password. Try again or choose a demo role below.' })
   }
   const [pending, busy] = useState(false)
-  async function enter(role?: Role, email?: string) {
+  async function enter(role?: Role, email?: string, password?: string) {
     if (pending) return
+    try {
+      throttle('sign-in')
+    } catch (e) {
+      setError('root', { message: (e as Error).message })
+      return
+    }
+    if (!role && password !== demoPass) {
+      fail()
+      return
+    }
     busy(true)
     try {
       const { signInDemo, db } = await import('@/lib/db')
@@ -56,6 +73,7 @@ export default function SignIn() {
         fail()
         return
       }
+      clearLoginLimit()
       login(user.role, remember, user.id)
     } catch {
       setError('root', { message: 'Allow browser storage and close older LMS tabs to sign in.' })
@@ -69,7 +87,7 @@ export default function SignIn() {
         <Brand large />
         <m.div
           className="pitch"
-          initial={{ opacity: 0, y: 12 }}
+          initial={compact ? false : { opacity: 0.35, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.42 }}
         >
@@ -90,7 +108,7 @@ export default function SignIn() {
             ].map(([n, label], i) => (
               <m.div
                 key={label}
-                initial={{ opacity: 0, y: 9 }}
+                initial={compact ? false : { opacity: 0, y: 9 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.08 * i, duration: 0.33 }}
               >
@@ -109,7 +127,7 @@ export default function SignIn() {
         <m.section
           className="signin-card panel"
           aria-labelledby="signin-title"
-          initial={{ opacity: 0, scale: 0.98, y: 10 }}
+          initial={compact ? false : { opacity: 0.4, scale: 0.985, y: 10 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ duration: 0.34 }}
         >
@@ -117,9 +135,12 @@ export default function SignIn() {
           <p>Enter your institutional credentials or use a demo role below.</p>
           <form
             noValidate
-            onSubmit={handleSubmit(({ email, password }) => {
-              if (password === demoPass) return enter(undefined, email)
-              else fail()
+            onSubmit={handleSubmit(({ email, password }, event) => {
+              if (event && rejectAutomated(event.target as HTMLFormElement)) {
+                setError('root', { message: spamMessage })
+                return
+              }
+              return enter(undefined, email, password)
             })}
             onChange={() => clearErrors('root')}
           >
@@ -130,6 +151,7 @@ export default function SignIn() {
                 type="email"
                 autoComplete="username"
                 {...register('email')}
+                aria-required="true"
                 aria-invalid={!!errors.email}
                 aria-describedby={errors.email ? 'email-error' : undefined}
               />
@@ -148,6 +170,7 @@ export default function SignIn() {
                   className="pr-12"
                   autoComplete="current-password"
                   {...register('password')}
+                  aria-required="true"
                   aria-invalid={!!errors.password}
                   aria-describedby={errors.password ? 'pass-error' : undefined}
                 />
@@ -166,6 +189,7 @@ export default function SignIn() {
                 </span>
               )}
             </div>
+            <Trap />
             <div className="remember">
               <label>
                 <Checkbox checked={remember} onCheckedChange={(v) => setRemember(v === true)} />
@@ -184,7 +208,7 @@ export default function SignIn() {
                 <m.div
                   role="alert"
                   className="notice"
-                  initial={{ opacity: 0, x: -5 }}
+                  initial={compact ? false : { opacity: 0, x: -5 }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0 }}
                 >
@@ -193,8 +217,8 @@ export default function SignIn() {
                 </m.div>
               )}
             </AnimatePresence>
-            <Button type="submit" className="primary" disabled={pending}>
-              Sign In to Dashboard
+            <Button type="submit" className="primary" disabled={pending || isSubmitting}>
+              {pending || isSubmitting ? 'Signing in...' : 'Sign In to Dashboard'}
             </Button>
           </form>
           <div className="demo">
@@ -206,7 +230,7 @@ export default function SignIn() {
                     type="button"
                     variant="outline"
                     className="role"
-                    disabled={pending}
+                    disabled={pending || isSubmitting}
                     onClick={() => enter(role)}
                   >
                     <Icon icon={icons[role]} className={role.toLowerCase()} />
@@ -217,6 +241,7 @@ export default function SignIn() {
             </div>
           </div>
         </m.section>
+        <Consent />
       </main>
     </div>
   )

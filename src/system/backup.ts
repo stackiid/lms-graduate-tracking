@@ -103,7 +103,7 @@ export function snapshot(s: School) {
 }
 export function decode(raw: string): School {
   const parsed = schema.safeParse(JSON.parse(raw))
-  if (!parsed.success) throw Error('Invalid or incompatible backup. Use a Phase 3 LMS JSON file.')
+  if (!parsed.success) throw Error('Invalid or incompatible backup. Use an LMS JSON backup from Phase 3 or 4.')
   const { users, items, students } = parsed.data
   function unique(keys: (number | string)[]) {
     if (new Set(keys).size !== keys.length) throw Error('Backup contains duplicate records.')

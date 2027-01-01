@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useReducedMotion } from 'motion/react'
 import { useSession } from './session'
+const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
 type Connection = EventTarget & {
   saveData?: boolean
   effectiveType?: string
@@ -17,22 +17,26 @@ export function conditions() {
     (link?.rtt ?? 0) > 600
   )
   const limited = (device.deviceMemory ?? 8) <= 2 || (device.hardwareConcurrency || 8) <= 2
-  return { slow, limited, offline: !navigator.onLine }
+  return { slow, limited, offline: !navigator.onLine, reduce: motionQuery.matches }
 }
 export function useConditions() {
   const [state, set] = useState(conditions)
-  const reduce = useReducedMotion()
   const simple = useSession((s) => s.simplified)
   useEffect(() => {
     const refresh = () => set(conditions())
+    motionQuery.addEventListener('change', refresh)
     device.connection?.addEventListener('change', refresh)
     window.addEventListener('online', refresh)
     window.addEventListener('offline', refresh)
     return () => {
+      motionQuery.removeEventListener('change', refresh)
       device.connection?.removeEventListener('change', refresh)
       window.removeEventListener('online', refresh)
       window.removeEventListener('offline', refresh)
     }
   }, [])
-  return { ...state, compact: !!(state.limited || state.slow || simple || reduce) }
+  return {
+    ...state,
+    compact: !!(state.limited || state.slow || state.offline || simple || state.reduce),
+  }
 }

@@ -1,4 +1,5 @@
-@import 'tailwindcss';
+@import 'tailwindcss' source('.');
+@source '../index.html';
 @import 'tw-animate-css';
 @font-face {
   font-family: 'Inter Variable';
@@ -2135,7 +2136,7 @@ small {
 .low-power *::after,
 .low-power *::before {
   animation-duration: 0.01ms !important;
-  transition-duration: 0.01ms !important;
+  transition: none !important;
   animation-iteration-count: 1 !important;
   backdrop-filter: none !important;
 }

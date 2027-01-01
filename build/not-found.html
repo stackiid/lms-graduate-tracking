@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <script>
+      if (
+        location.protocol === 'http:' &&
+        !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+      )
+        location.replace('https:' + location.href.slice(5))
+    </script>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta
+      name="description"
+      content="The requested LMS page could not be found. Return to the placement system."
+    />
+    <title>Page not found | LMS Placement System</title>
+    <link rel="icon" href="__BASE__favicon.svg" type="image/svg+xml" />
+    <style>
+      * {
+        box-sizing: border-box;
+        scrollbar-color: #7589a6 #f7f9fc;
+        scrollbar-width: thin;
+      }
+      body {
+        display: grid;
+        min-height: 100dvh;
+        place-items: center;
+        color: #142445;
+        background: #f7f9fc;
+        margin: 0;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 460px;
+        margin: 16px;
+        border-radius: 20px;
+        text-align: center;
+        background: white;
+        padding: clamp(22px, 6vw, 44px);
+        border: 1px solid #dbe4ee;
+      }
+      strong {
+        display: block;
+        color: #1d4ed8;
+        font-size: 14px;
+        letter-spacing: 0.09em;
+        margin: 18px 0 10px;
+      }
+      h1 {
+        font-size: 28px;
+        line-height: 1.2;
+        margin: 0;
+      }
+      p {
+        color: #506684;
+        margin: 14px 0 24px;
+      }
+      a {
+        display: inline-block;
+        color: white;
+        background: #1d4ed8;
+        font-weight: 600;
+        border-radius: 10px;
+        padding: 11px 20px;
+        text-decoration: none;
+      }
+      a:hover {
+        background: #163fbf;
+      }
+      a:focus-visible {
+        outline: 3px solid #3075e5;
+        outline-offset: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="__BASE__favicon.svg" width="54" height="54" alt="LMS" /><strong>ERROR 404</strong>
+      <h1>Page not found</h1>
+      <p>The address may have changed. Open the placement system and use the menu to find your page.</p>
+      <a href="__BASE__">Return to LMS</a>
+    </main>
+  </body>
+</html>

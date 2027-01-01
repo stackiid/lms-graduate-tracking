@@ -1,0 +1,573 @@
+/* Sign-in preferences stay in the page flow, clear of the form and keyboard. */
+.safety-field {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.entry {
+  align-content: center;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.signin-card {
+  min-width: 0;
+}
+.consent {
+  width: min(100%, 448px);
+  padding: 16px 19px;
+  border: 1px solid #d7e3f6;
+  border-radius: 16px;
+  background: #edf4ff;
+  color: #142d55;
+  animation: appear-soft 0.28s both;
+}
+.in-workspace {
+  width: min(calc(100% - var(--pad) * 2), 660px);
+  margin: 6px auto 32px;
+}
+.consent-note {
+  display: flex;
+  gap: 11px;
+  align-items: baseline;
+}
+.consent-note > svg {
+  color: var(--blue);
+  font-size: 16px;
+}
+.consent h2 {
+  font-size: 13px;
+  font-weight: 650;
+}
+.consent p {
+  font-size: 12.5px;
+  color: #425b7c;
+  line-height: 1.5;
+  margin-top: 3px;
+}
+.privacy-buttons {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.consent .privacy-buttons {
+  margin-top: 11px;
+}
+.consent [data-slot='button'] {
+  font-size: 12px;
+  color: #163b77;
+  background: white;
+  border: 1px solid #bfcee5;
+  padding-inline: 12px;
+  min-height: 34px;
+  height: auto;
+}
+.consent [data-slot='button']:hover {
+  background: #dceafe;
+  border-color: #819dc6;
+}
+.privacy-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  min-height: 30px;
+  font-weight: 550;
+  justify-self: start;
+}
+.entry > .privacy-trigger {
+  justify-self: center;
+  color: #435a7b;
+}
+.consent .privacy-trigger {
+  margin-right: auto;
+}
+.privacy-dialog[data-slot='dialog-content'] {
+  border-radius: 18px;
+  gap: 0;
+  max-height: 90dvh;
+  overflow: auto;
+  padding: 24px;
+}
+.privacy-dialog [data-slot='dialog-header'] {
+  text-align: left;
+  margin-right: 18px;
+  padding-bottom: 17px;
+}
+.privacy-dialog [data-slot='dialog-title'] {
+  font-size: 20px;
+  font-weight: 680;
+}
+.privacy-dialog [data-slot='dialog-description'] {
+  line-height: 1.5;
+  font-size: 13px;
+}
+.storage-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 16px;
+  border-top: 1px solid var(--line);
+}
+.storage-option p,
+.storage-option small,
+.usage-list p {
+  margin-top: 4px;
+  line-height: 1.5;
+  font-size: 12.5px;
+  display: block;
+  color: #50647d;
+}
+.storage-option > span:last-child {
+  font-weight: 600;
+  color: #126143;
+  font-size: 11px;
+  white-space: nowrap;
+  background: #e5f8ef;
+  padding: 4px 8px;
+  border-radius: 20px;
+}
+.privacy-dialog .privacy-buttons {
+  margin-top: 16px;
+}
+.usage {
+  background: #f4f7fc;
+  border-radius: 12px;
+}
+.usage-toggle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 14px;
+  text-align: left;
+  color: #233d63;
+  font-size: 13px;
+}
+.usage-toggle strong {
+  margin-left: auto;
+}
+.usage-toggle svg:last-child {
+  transition: rotate 0.2s ease;
+}
+.usage-toggle[aria-expanded='true'] svg:last-child {
+  rotate: 180deg;
+}
+.usage-list {
+  overflow: hidden;
+  padding-inline: 14px;
+}
+.usage-list > p,
+.usage-list > button {
+  margin-bottom: 12px;
+}
+.usage-stat {
+  position: relative;
+  font-size: 12px;
+  color: #435a7b;
+  display: flex;
+  justify-content: space-between;
+  padding-block: 3px 7px;
+  margin-bottom: 10px;
+  gap: 8px;
+}
+.usage-stat i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  background: var(--blue);
+  height: 3px;
+  border-radius: 3px;
+  transform-origin: left;
+  animation: reveal-line 0.36s ease-out;
+}
+.privacy-panel {
+  grid-column: 1/-1;
+}
+.not-found {
+  max-width: 520px;
+}
+.not-found img {
+  width: 62px;
+  height: 62px;
+  box-shadow: 0 9px 20px #1946ae1c;
+  border-radius: 15px;
+}
+.not-found h1 {
+  letter-spacing: -0.035em;
+  font-size: clamp(23px, 3vw, 31px);
+}
+.not-found p {
+  max-width: 320px;
+  line-height: 1.65;
+}
+.not-found a {
+  margin-top: 5px;
+}
+@media (max-width: 410px) {
+  .consent {
+    padding: 13px;
+  }
+  .consent .privacy-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .consent .privacy-trigger {
+    grid-column: 1/-1;
+    grid-row: 2;
+    justify-self: center;
+    margin: 0;
+  }
+  .consent [data-slot='button'] {
+    padding-inline: 5px;
+    white-space: normal;
+    font-size: 11.5px;
+  }
+  .privacy-dialog[data-slot='dialog-content'] {
+    padding: 22px 16px;
+  }
+  .privacy-dialog .privacy-buttons {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .privacy-buttons button {
+    min-height: 36px;
+  }
+}
+@media (max-width: 849px) {
+  .entry {
+    gap: 12px;
+  }
+}
+@media (min-width: 850px) and (max-height: 820px) {
+  .entry {
+    padding-block: 20px;
+    gap: 12px;
+  }
+  .signin-card {
+    padding: 24px 28px;
+  }
+  .consent {
+    padding-block: 12px;
+  }
+  .signin form {
+    gap: 13px;
+    margin-top: 18px;
+  }
+  .demo {
+    margin-top: 17px;
+    padding-top: 13px;
+  }
+}
+@media (min-width: 1920px) {
+  .pitch {
+    max-width: 610px;
+  }
+  .cover {
+    padding: clamp(60px, 5vw, 124px);
+  }
+  .pitch h2 {
+    font-size: clamp(40px, 2.4vw, 50px);
+  }
+  .pitch p {
+    font-size: 18px;
+  }
+  .signin-card,
+  .entry .consent {
+    width: 500px;
+  }
+}
+@media print {
+  .consent,
+  .privacy-trigger,
+  .skip,
+  .safety-field {
+    display: none !important;
+  }
+  .page-frame {
+    display: contents !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}
+.page-frame {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: inherit;
+  min-width: 0;
+}
+.page-frame:focus,
+.dashboard:focus-visible {
+  outline: none;
+}
+.page-frame [role='status'] {
+  scroll-margin-top: 80px;
+}
+:where(input, button, textarea, [tabindex]) {
+  scroll-margin-block: calc(var(--top) + 16px) 24px;
+}
+:where(.navlink, .rail-toggle, .drawer button):focus-visible {
+  outline-color: #bddcff;
+}
+.navlink svg,
+.tile svg,
+.demo .role svg,
+.tool svg,
+.primary svg,
+.outcome-stat strong,
+.guide-progress button:before {
+  transition:
+    transform 0.22s cubic-bezier(0.22, 0.75, 0.23, 1),
+    color 0.18s,
+    background 0.22s;
+}
+.navlink[aria-current='page'] svg,
+.notifications b {
+  animation: mark-active 0.32s cubic-bezier(0.25, 0.9, 0.22, 1) both;
+}
+.rail:not(.mini) .navgroup h2,
+.rail:not(.mini) .navlink span {
+  animation: appear-soft 0.23s ease both;
+}
+.rail:not(.mini) .navlink span,
+.rail:not(.mini) .navgroup h2 {
+  white-space: nowrap;
+}
+.drawer[data-state='open'] .navgroup {
+  animation: enter-group 0.24s ease both;
+}
+.drawer[data-state='open'] .navgroup:nth-child(2) {
+  animation-delay: 0.03s;
+}
+.drawer[data-state='open'] .navgroup:nth-child(3) {
+  animation-delay: 0.055s;
+}
+.drawer[data-state='open'] .navgroup:nth-child(n + 4) {
+  animation-delay: 0.08s;
+}
+.error,
+.form-error,
+.dup-warning,
+.empty,
+.bulk-bar,
+.draft-alert,
+.guide-progress button[aria-current]:before {
+  animation: appear-soft 0.19s ease-out both;
+}
+.switcher button[aria-pressed='true'],
+.outcome-stat button[aria-pressed='true'] strong {
+  animation: mark-active 0.27s ease;
+}
+.listing tbody tr:focus-within {
+  background: #f0f6ff;
+}
+.listing tbody tr:nth-child(n + 5) {
+  animation-delay: 78ms;
+}
+.recent-grid tbody tr,
+.due-row,
+.result,
+.graph {
+  animation: appear-soft 0.26s ease-out both;
+}
+[data-slot='dialog-content']:not(.drawer)[data-state='open'] {
+  animation: open-window 0.22s cubic-bezier(0.18, 0.85, 0.23, 1) both;
+}
+[data-slot='dialog-content']:not(.drawer)[data-state='closed'] {
+  animation: close-window 0.155s ease-in both;
+}
+[data-slot='dialog-overlay'][data-state='open'] {
+  animation: veil-in 0.2s both;
+}
+[data-slot='dialog-overlay'][data-state='closed'] {
+  animation: veil-out 0.16s both;
+}
+[data-slot='select-item'],
+[data-slot='dropdown-menu-item'] {
+  transition:
+    background-color 0.14s,
+    color 0.14s;
+}
+[data-slot='select-item'][data-state='checked'] {
+  font-weight: 600;
+}
+[data-slot='select-trigger']:hover,
+[data-slot='input']:hover:not(:disabled) {
+  border-color: #8da9cf;
+}
+[data-slot='tooltip-content'] {
+  font-size: 12px;
+  max-width: min(280px, 86vw);
+  line-height: 1.5;
+}
+.loading-cards [data-slot='skeleton'] {
+  position: relative;
+  overflow: hidden;
+  animation: none;
+  background: #e8eef7;
+}
+.loading-cards [data-slot='skeleton']:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-110%);
+  background: linear-gradient(100deg, transparent 20%, #ffffff9e 48%, transparent 80%);
+  animation: sweep 1.5s infinite;
+}
+@keyframes sweep {
+  to {
+    transform: translateX(110%);
+  }
+}
+@keyframes enter-group {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+}
+@keyframes appear-soft {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes mark-active {
+  from {
+    transform: scale(0.94);
+  }
+  60% {
+    transform: scale(1.035);
+  }
+}
+@keyframes reveal-line {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes open-window {
+  from {
+    opacity: 0;
+    scale: 0.96;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+    transform: none;
+  }
+}
+@keyframes close-window {
+  from {
+    opacity: 1;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 0.965;
+    transform: translateY(8px);
+  }
+}
+@keyframes veil-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes veil-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .navlink:hover svg,
+  .demo .role:hover svg,
+  .tool:hover svg,
+  .primary:hover svg {
+    transform: scale(1.09);
+  }
+  .metric:hover .tile svg {
+    transform: translateY(-1px) scale(1.12);
+  }
+  .outcome-stat button:hover strong {
+    transform: translateY(-1px);
+  }
+}
+.low-power *,
+.low-power *:before,
+.low-power *:after {
+  animation-delay: 0s !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}
+.low-power .loading-cards [data-slot='skeleton']:after {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce), print {
+  *,
+  *:before,
+  *:after {
+    animation-duration: 0.01ms !important;
+    transition: none !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+  .loading-cards [data-slot='skeleton']:after {
+    display: none;
+  }
+}
+@media (forced-colors: active) {
+  button,
+  [role='combobox'],
+  input,
+  textarea {
+    border: 1px solid ButtonText !important;
+  }
+  button[aria-current='page'],
+  button[aria-pressed='true'] {
+    outline: 2px solid Highlight;
+  }
+}
+.filter-drawer {
+  overflow: clip;
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.filter-drawer .ops-filters {
+  animation: none;
+}
+.sys-panel .usage-toggle strong {
+  font-size: 15px;
+}
+
+/* During a viewport change the SVG may still hold the previous ResizeObserver width.
+   Constrain it to its individual plot until the next chart render. */
+.trend-plot,
+.donut-plot {
+  container-type: inline-size;
+  overflow: clip;
+  overflow-clip-margin: 10px;
+}
+:is(.trend-plot, .donut-plot) .recharts-wrapper {
+  max-width: 100cqi !important;
+}
+:is(.trend-plot, .donut-plot) .recharts-surface {
+  max-width: 100%;
+}
+@media (max-width: 1049px) {
+  .workspace-body {
+    transition: none !important;
+  }
+}

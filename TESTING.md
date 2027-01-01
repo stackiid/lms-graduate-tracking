@@ -1,6 +1,6 @@
-# Phase 3 verification
+# Phase 4 release verification
 
-The suite contains 22 unit tests and 28 Chromium browser tests. The build also runs strict TypeScript checking. Oxlint treats warnings as errors.
+The suite contains 27 unit tests and 35 Chromium browser tests. The build also runs strict TypeScript checking. Oxlint treats warnings as errors.
 
 ## Run the checks
 
@@ -11,13 +11,76 @@ npm ci
 npm run lint
 npm test
 npm run build
+npm run check:build
 npx playwright install chromium
 npm run test:e2e
 ```
 
 The browser suite starts a Vite preview at 127.0.0.1 on port 4174. Leave that port available. To use an existing local Chromium installation, set the optional CHROMIUM_PATH variable to its executable. Browser tests use isolated temporary contexts.
 
-## Phase 3 checks
+After installing Chromium, `npm run verify` runs the five project checks in order. Playwright defaults to one worker. The release run used three workers on Linux. The built application does not ship Playwright or require a browser automation runtime.
+
+## Release checks
+
+| Area | What was exercised |
+| --- | --- |
+| Application navigation | Every desktop sidebar destination, correct titles and descriptions, hash recovery, the static 404 page and working return links. |
+| Privacy | Essential-only use, saved choice, optional counting, opening and clearing the summary, disabling across two tabs and verifying that profile IDs never enter the counts. |
+| Accessibility | Keyboard navigation, focus restoration, small-screen consent settings, selected axe rules for the sign-in, dashboard, directories, forms, reports, graduate modules, account management and recovery. |
+| Motion | Page changes, a modal and a filter panel in full-motion mode, system preference changes, saved reduced motion, lightweight mode on a constrained CPU and delayed JavaScript over a simulated slow connection. |
+| Layout | All thirteen sidebar destinations at 320, 850, 900, 1024, 1536, 1920 and 2560 CSS pixels, plus the sizes in the original workflow suites. Rapid desktop-to-320-pixel resizes were tested separately. |
+| Validation | Invalid credentials, filled honeypot fields, a persisted sign-in cooldown, independent local edit limits and existing duplicate and data consistency checks. |
+| Static release | Asset references, font, CSS, route metadata, sitemap, crawler rules, 1200 x 630 social image, common secret patterns, chunk size checks and a simulated HTTP upgrade that preserves the query and hash. |
+
+A separate 360 x 780 Chromium pass used axe's WCAG 2.0 A/AA, 2.1 A/AA and 2.2 AA tags across the sign-in page, dashboard, mobile drawer, student profile, directory and module views, and seven record editors. No violations were reported in those 23 states.
+
+### Reference comparison
+
+The desktop review used the 11 supplied Figma screenshots. This was a visual and functional comparison. Additional controls support working records, validation and exports.
+
+| Instructor screen | Views checked |
+| --- | --- |
+| 1 | Split navy sign-in, role buttons, facts and primary action. Storage choices appear below the form. |
+| 2 A and 2 B | Sidebar, dashboard filters, metric cards, partner bars, course and placement charts, trend and recent activity. |
+| 3 and 4 | Directory, privacy mask, record actions and student profile timeline. |
+| 5 and 6 | Employment and retention totals, placement tabs and the follow-up work queue. |
+| 7 A and 7 B | Organization, placement, student and batch editors with required fields and custom pickers. |
+| 8 and 9 | Report tabs and metrics, instructor and course editors. |
+
+### Lighthouse measurements
+
+The final production sign-in page was measured locally on a fresh profile with Lighthouse 13.9.1 and headless Chromium 158. The tests used the default simulated mobile settings and the desktop preset against the Vite preview server. Each column shows one final lab run, rounded for display.
+
+| Metric | Mobile | Desktop | Project target |
+| --- | --- | --- | --- |
+| Performance | 96 | 100 | At least 90 |
+| Accessibility | 100 | 100 | At least 95 |
+| Best practices | 100 | 100 | At least 95 |
+| SEO | 100 | 100 | At least 95 |
+| First Contentful Paint | 0.9 s | 0.2 s | Measured |
+| Largest Contentful Paint | 2.8 s | 0.6 s | Measured |
+| Total Blocking Time | 20 ms | 0 ms | Measured |
+| Cumulative Layout Shift | 0 | 0 | Measured |
+| Speed Index | 1.3 s | 0.3 s | Measured |
+
+The entry page transferred about 297 KiB in each audit. The earlier baseline measured 89 mobile performance, 240 ms blocking time and 316 KiB. Loading the sign-in view with the entry module, preloading Inter and deferring the validation code removed initial requests and reduced blocking time. The authenticated workspace and large export tools are loaded on demand. These scores cover the public entry page only.
+
+To reproduce these four categories, run `npm run preview -- --host 127.0.0.1 --port 4184`. In another terminal with Chrome available, use the following commands.
+
+```sh
+npx lighthouse@13.9.1 http://127.0.0.1:4184/ --only-categories=performance,accessibility,best-practices,seo --output-path=mobile.html
+npx lighthouse@13.9.1 http://127.0.0.1:4184/ --preset=desktop --only-categories=performance,accessibility,best-practices,seo --output-path=desktop.html
+```
+
+### Verification results
+
+- Strict TypeScript, Oxlint with warnings denied, the production build and static checks passed. The build check verified 28 distinct references and checked assets for common key patterns. This limited scan cannot prove that arbitrary secrets are absent.
+- All 27 unit tests and 35 Chromium tests passed. The browser suite checks uncaught page exceptions and console errors. The separate development server exercise signed in, downloaded the four templates and loaded placements with no console errors.
+- A direct upgrade exercise started the Phase 3 build, recorded a new follow-up and loaded Phase 4 from the same browser origin. The session, custom note and revised notification count persisted.
+- The four workbooks bundled with this release were opened with an independent spreadsheet reader. Their header and example rows matched the downloads from the running Phase 4 app.
+- Resizing the loaded dashboard directly from 1440, 1920 and 2560 pixels to 320 pixels preserved a document width of 320 pixels. The chart containers now constrain the old SVG while the graph updates, and the desktop sidebar offset resets immediately at the drawer breakpoint.
+
+## Graduate workflows
 
 | Workflow | What the test checks |
 | --- | --- |
@@ -48,6 +111,6 @@ An independent spreadsheet reader opened all four sample templates and the eight
 
 ## Limits
 
-The tests use headless Chromium on Linux with desktop and emulated mobile viewports. Safari, Firefox, physical devices and public hosting were outside this pass. Automated accessibility tests are limited to the rules and states above. The final release audit remains planned for Phase 4.
+The tests use headless Chromium on Linux with desktop and emulated mobile viewports. Safari, Firefox, physical devices and public hosting were outside this pass. Automated accessibility tests are limited to the rules and states above. Automated checks cannot certify overall WCAG compliance. The redirect test uses an intercepted test host. DNS, certificate and production response headers must be verified on the chosen public host.
 
 Rollup reports two comment annotation warnings inside the Zod dependency. It removes those comments and produces the production assets. The app has no external authentication, identity verification or messaging service.

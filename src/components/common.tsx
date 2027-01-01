@@ -68,7 +68,7 @@ export function Busy({ dashboard = false }: { dashboard?: boolean }) {
   }, [slow, limited])
   return (
     <div role="status" className={'boot ' + (compact ? 'low-power' : '')}>
-      <img src="./favicon.svg" alt="LMS" />
+      <img src="./favicon.svg" width="48" height="48" alt="LMS" />
       <i />
       <span>
         {offline

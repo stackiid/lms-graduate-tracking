@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { useDashboard } from '@/lib/dashboard'
 import { read, write } from '@/lib/session'
+import { Trap, rejectAutomated, spamMessage } from '@/lib/submit'
 import { commit } from '@/lib/db'
 import { defaults } from '@/lib/records'
 import { formalCNIC, phoneNumber, today, type Task, type Fields } from './model'
@@ -43,6 +44,8 @@ function Calendar({ value, f, set, invalid }: ControlProps) {
       <Input
         placeholder="YYYY-MM-DD"
         aria-invalid={invalid}
+        aria-required={!!f.required}
+        aria-describedby={invalid ? 'validation-' + f.key : undefined}
         id={f.key}
         maxLength={10}
         value={value}
@@ -122,6 +125,8 @@ function Picker({ value, f, set, invalid }: ControlProps) {
       <PopoverTrigger asChild>
         <button
           aria-invalid={invalid}
+          aria-required={!!f.required}
+          aria-describedby={invalid ? 'validation-' + f.key : undefined}
           className="picker-trigger"
           role="combobox"
           aria-label={f.label}
@@ -148,7 +153,10 @@ function Picker({ value, f, set, invalid }: ControlProps) {
               more(40)
             }}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') {
+              if (e.key === 'ArrowDown') {
+                e.preventDefault()
+                document.querySelector<HTMLButtonElement>('.picker-scroll [role=option]')?.focus()
+              } else if (e.key === 'Enter') {
                 e.preventDefault()
                 if (results.length) select(results[0].value)
               }
@@ -156,7 +164,27 @@ function Picker({ value, f, set, invalid }: ControlProps) {
             placeholder={f.hint}
           />
         </div>
-        <div className="picker-scroll" role="listbox" aria-label={f.label}>
+        <div
+          className="picker-scroll"
+          role="listbox"
+          aria-label={f.label}
+          onKeyDown={(event) => {
+            if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
+            const items = Array.from(
+              event.currentTarget.querySelectorAll<HTMLButtonElement>('[role=option]')
+            )
+            const index = items.findIndex((item) => item === document.activeElement)
+            const next =
+              event.key === 'Home'
+                ? 0
+                : event.key === 'End'
+                  ? items.length - 1
+                  : index + (event.key === 'ArrowDown' ? 1 : -1)
+            event.preventDefault()
+            if (next < 0) document.querySelector<HTMLInputElement>('.record-picker input')?.focus()
+            else items[next]?.focus()
+          }}
+        >
           {!f.required && (
             <button role="option" type="button" aria-selected={!value} onClick={() => select('')}>
               No batch selected
@@ -211,7 +239,13 @@ function Control(props: ControlProps) {
   if (f.type === 'select')
     return (
       <Select value={value || ''} onValueChange={(v) => set(v === '__none' ? '' : v)}>
-        <SelectTrigger id={f.key} aria-label={f.label} aria-invalid={invalid}>
+        <SelectTrigger
+          id={f.key}
+          aria-label={f.label}
+          aria-invalid={invalid}
+          aria-required={!!f.required}
+          aria-describedby={invalid ? 'validation-' + f.key : undefined}
+        >
           <SelectValue placeholder="Select an option" />
         </SelectTrigger>
         <SelectContent position="popper" className="max-h-64">
@@ -239,6 +273,8 @@ function Control(props: ControlProps) {
         placeholder={f.hint}
         onChange={(e) => set(e.target.value)}
         aria-invalid={invalid}
+        aria-required={!!f.required}
+        aria-describedby={invalid ? 'validation-' + f.key : undefined}
       />
     )
   return (
@@ -247,6 +283,8 @@ function Control(props: ControlProps) {
       type={f.type === 'number' ? 'text' : (f.type ?? 'text')}
       id={f.key}
       aria-invalid={invalid}
+      aria-required={!!f.required}
+      aria-describedby={invalid ? 'validation-' + f.key : undefined}
       maxLength={f.max ?? (f.type === 'number' ? 9 : 120)}
       placeholder={f.hint}
       autoComplete="off"
@@ -342,6 +380,7 @@ export default function Editor({
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (saving || discard) return
+    if (rejectAutomated(event.currentTarget as HTMLFormElement)) return fail({ form: spamMessage })
     const mistakes: Fields = {}
     for (const f of form.fields)
       if (f.required && !values[f.key].trim()) mistakes[f.key] = f.label + ' is required.'
@@ -398,6 +437,7 @@ export default function Editor({
         ) : (
           <form onSubmit={submit} noValidate autoComplete="off">
             <div className="editor-body">
+              <Trap />
               {draft && !dirty && (
                 <div className="dup-warning">
                   A saved draft is available.
@@ -461,7 +501,7 @@ export default function Editor({
                         }}
                       />
                       {errors[f.key] && (
-                        <span className="error" role="alert">
+                        <span className="error" role="alert" id={'validation-' + f.key}>
                           {errors[f.key]}
                         </span>
                       )}

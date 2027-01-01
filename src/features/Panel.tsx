@@ -16,6 +16,7 @@ import { displayName, type Student } from '@/lib/records'
 import { downloadReport } from '@/lib/report'
 import { accounts } from '@/lib/session'
 import { initials, number, pct } from '@/lib/utils'
+import { Trap, rejectAutomated, spamMessage } from '@/lib/submit'
 import { commit } from '@/lib/db'
 import { apply } from '@/academics/commands'
 import { Badge, DueList } from './Dashboard'
@@ -87,6 +88,10 @@ function QuickLog({ row }: { row: Student }) {
   const [saving, setSaving] = useState(false)
   async function save(e: FormEvent) {
     e.preventDefault()
+    if (rejectAutomated(e.currentTarget as HTMLFormElement)) {
+      setError(spamMessage)
+      return
+    }
     if (note.trim().length < 3) {
       setError('Enter at least three characters about the outcome.')
       return
@@ -138,13 +143,16 @@ function QuickLog({ row }: { row: Student }) {
           }}
           placeholder="What did the graduate confirm?"
           aria-invalid={!!error}
+          aria-describedby={error ? 'check-error' : undefined}
+          aria-required="true"
         />
       </label>
       {error && (
-        <span className="error" role="alert">
+        <span id="check-error" className="error" role="alert">
           {error}
         </span>
       )}
+      <Trap />
       <Button type="submit" disabled={saving}>
         <Check size={16} />
         Complete check
@@ -291,7 +299,9 @@ export default function Panel() {
         className="detail-panel"
         onOpenAutoFocus={(e) => {
           previous.current = document.activeElement as HTMLElement
-          const input = (e.target as HTMLElement).querySelector('input')
+          const input = (e.target as HTMLElement).querySelector<HTMLElement>(
+            'input:not([tabindex="-1"],[type="hidden"]),textarea'
+          )
           if (input) {
             e.preventDefault()
             input.focus()

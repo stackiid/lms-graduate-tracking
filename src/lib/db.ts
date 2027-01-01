@@ -1,4 +1,5 @@
 import Dexie, { type Table, type Transaction } from 'dexie'
+import { throttle } from './submit'
 import { seedYear } from './seed'
 import { baseSchool, project, type Learner, type School, type Item } from '@/academics/model'
 import { migrate, urgency } from '@/outcomes/tracking'
@@ -104,6 +105,7 @@ async function guard(revision: number) {
   return u
 }
 export async function commit(revision: number, c: Change, kind = 'Record') {
+  throttle('record')
   await db.transaction('rw', db.tables, async () => {
     const u = await guard(revision)
     if ((u.role === 'Instructor' && kind !== 'progress') || (c.user && u.role !== 'Admin'))

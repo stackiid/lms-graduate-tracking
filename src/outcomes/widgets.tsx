@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from 'react'
-import { m } from 'motion/react'
+import { m, AnimatePresence } from 'motion/react'
 import { FontAwesomeIcon as Icon } from '@fortawesome/react-fontawesome'
 import { faDownload, faSliders } from '@fortawesome/free-solid-svg-icons'
 import { Button } from '@/components/ui/button'
@@ -98,6 +98,7 @@ export function Tools({
   download: () => void
   count: number
 }) {
+  const { compact } = useDashboard()
   const [show, toggle] = useState(false)
   return (
     <>
@@ -111,7 +112,19 @@ export function Tools({
           Export CSV
         </Button>
       </div>
-      {show && <div className="ops-filters panel">{children}</div>}
+      <AnimatePresence initial={false}>
+        {show && (
+          <m.div
+            className="filter-drawer"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: compact ? 0 : 0.22, ease: [0.22, 0.72, 0.24, 1] }}
+          >
+            <div className="ops-filters panel">{children}</div>
+          </m.div>
+        )}
+      </AnimatePresence>
     </>
   )
 }

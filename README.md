@@ -1,8 +1,10 @@
 # LMS Graduate Tracking & Placement System
 
-**Phase 3 | Graduate outcomes, reporting and administration | Version 0.3.0**
+**Phase 4 | Final assignment | Version 1.0.0**
 
-A browser-based React assignment for training institutions in Pakistan. This archive includes all functionality from Phases 1 and 2, the new Phase 3 modules, sample workbooks, TypeScript source, tests and a compiled static build in `dist`.
+This React application follows a student from enrollment to employment. It includes all four phases, the TypeScript source, four Excel templates, tests and a ready-to-serve build in `dist`. All accounts and training records are fictional demonstration data.
+
+![Graduate outcomes for the 2026 demonstration cohort, with 892 graduates and 610 placements](public/social-preview.webp)
 
 ## Start on Windows, macOS or Linux
 
@@ -24,13 +26,13 @@ npm run preview
 
 Use the server URL to load JavaScript modules. To serve the prebuilt site on a static host, copy the contents of `dist`. The app uses hash routes. No site was published with this release.
 
-### Continuing from Phase 1 or 2
+### Continuing from Phase 1, 2 or 3
 
-1. Stop the previous development server and close its browser tabs.
+1. If you have Phase 3 records to keep, sign in as an unmasked Admin and download a JSON backup from **Settings > Storage & backup**. Stop the earlier development server and close its tabs.
 2. Start this project on the same host and port and use the same browser profile. If you used a specific port previously, you can start Vite with `npm run dev -- --port 5173 --strictPort`, substituting that port.
 3. Sign in. IndexedDB upgrades the existing demonstration database automatically, retaining the original student identifiers and saved follow-up notes. New catalog entries link each enrollment to its training records.
 
-Browser storage is scoped to the protocol, host and port. A different port, a different site or a private window starts a separate dataset. An upgraded database is intended for Phase 3 and later versions. If you want to keep using the old version independently, use another browser profile for the new app. Clearing site data removes local records.
+Browser storage is scoped to the protocol, host and port. A different port, a different site or a private window starts a separate dataset. Phase 4 keeps the Phase 3 database and JSON format. Older databases upgrade on first use. If you want to keep using the old version independently, use another browser profile for the new app. Clearing site data removes local records.
 
 Existing records keep their original salaries, job dates, verification flags and notes. Old reminders are converted to local dates once. A fresh demonstration includes a more detailed salary distribution and sample retention outcomes so its figures can differ from upgraded records. Use a separate browser profile to see the untouched reference sample.
 
@@ -92,7 +94,7 @@ The selected role and local account ID are saved on login. The database records 
 
 The application uses React, Vite, strict TypeScript, Oxlint, Tailwind CSS, Font Awesome, Lucide React, Motion for React, Anime.js, React Router, Zustand, React Hook Form, Zod, Dexie, date-fns and Recharts. Inter is served locally through Fontsource. The supplied academic references use icons and initials, so no stock photos were added. Library notices are included under `public/licenses`.
 
-## Phase 3 demonstration
+## Graduate outcomes and administration
 
 ### Employment and retention
 
@@ -133,7 +135,7 @@ Use the exact labels from the corresponding forms for dropdown values. Work mode
 
 - **Users** allows administrators to create, edit, assign and deactivate demo accounts. Select an instructor record for Instructor access. All accounts use the same public demonstration password. Built-in roles are fixed, and the main administrator always stays active.
 - **Settings** controls starting year, display dates, export format, animation, table density, session privacy and reminder badges. Preferences are browser-local. The initial year applies on the next sign-in.
-- **Storage & backup** shows browser storage estimates. An unmasked Admin can download a Phase 3 JSON snapshot of students, catalog, academic history, jobs, follow-ups, reminders and accounts. JSON contains readable personal fields. Protect it and use only fictional data.
+- **Storage & backup** shows browser storage estimates. An unmasked Admin can download a compatible `LMS-3` JSON snapshot of students, catalog, academic history, jobs, follow-ups, reminders and accounts. JSON contains readable personal fields. Protect it and use only fictional data.
 - A restore validates the snapshot and asks for confirmation before replacing local records. The reset button restores initial sample records. Both clear activity and undo history. Interface preferences and drafts are outside the backup.
 - **Activity history** supports undo for student archives, ended jobs and imports. Admins see all activity, other eligible users see their own. For older student archives, open Students and choose Archived, then Restore.
 
@@ -143,8 +145,24 @@ Press Ctrl + K or Cmd + K to search across academic years, open a recently viewe
 
 Press / for search, ? for contextual help, or Alt + S, P, F or R for Students, Placements, Follow-ups or Reports. Open the user menu to see connectivity, help and a six-step interactive tour. In Students, save combinations of the six filters by name. The search text is excluded. Use **Columns** in table footers to personalize visible fields. Edited forms save a tab-local draft. After an interrupted edit, reopen the same form before the database changes and choose **Resume draft**.
 
-## Release boundary
+## Phase 4 release
 
-This is the complete Phase 3 assignment. It includes a static production build, source, lockfile, tests, licenses and sample workbooks. The application runs entirely in the browser. No hosting, live authentication, external message services, production tracking or Phase 4 work has been started.
+- **Motion** covers page changes, chart and counter updates, dropdowns, hover and focus states, sidebar and drawer navigation, filter panels, table rows, notifications, validation and dialogs. The app honors the browser's reduced-motion setting and **Settings > Reduce animations**. A constrained device, slow connection or data saving preference switches to lightweight rendering. Initial feedback starts in HTML before React loads. The loader has no fixed minimum wait.
+- **Privacy** offers essential storage, optional on-device page counts and a preferences dialog. Open **Settings > Preferences > Cookies & storage** or the sign-in screen to change the choice. See [Privacy and demo limits](PRIVACY.md).
+- **Performance** improvements include a preloaded local Inter font, deferred sign-in validation, separate modules for reports and file tools, compressed preview assets and a first-paint loader. The WebP share card is used here. Social tags point to a 1200 x 630 PNG for crawler compatibility. The share card uses the demo's actual chart data.
+- **Navigation** updates the document title, description and search visibility. Invalid app routes have a recovery link. Hosts can serve the separate `404.html` for unknown file paths.
+- **Packaging** includes Netlify and Vercel settings, public metadata, static asset checks and presentation notes. No external service or deployment is needed for the assignment.
 
-See TESTING.md for verification and limitations.
+## Handover guide
+
+| File | When to use it |
+| --- | --- |
+| [VIVA.md](VIVA.md) | Rehearse the live demonstration, explain the data model and answer design questions. |
+| [TESTING.md](TESTING.md) | Reproduce the automated checks, review measured results and understand the test scope. |
+| [DEPLOYMENT.md](DEPLOYMENT.md) | Update the example domain, check HTTPS and publish a static build if desired. |
+| [PRIVACY.md](PRIVACY.md) | Review demo data, storage, analytics choices and local safeguards. |
+| [examples](examples/) | Start an Excel import using one of four small editable workbooks. |
+
+Run `npm run check:build` after building to check public files. Run `npm run generate:preview` after installing the Playwright Chromium browser to regenerate the share card and touch icon using an isolated demonstration session. Rebuild to copy regenerated images into `dist`.
+
+The included build uses `https://lms.example.org/` as a reserved example address for absolute public metadata. Nothing has been deployed. Set `SITE_URL` before creating a build for public hosting.

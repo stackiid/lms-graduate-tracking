@@ -106,7 +106,7 @@ function Ring({ status = false }: { status?: boolean }) {
       ) : (
         <div className="ring-body">
           <div className="donut-plot" aria-hidden="true">
-            <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1} debounce={30}>
+            <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1} debounce={0}>
               <PieChart accessibilityLayer={false} margin={{ top: 0, left: 0, right: 0, bottom: 0 }}>
                 <Pie
                   rootTabIndex={-1}
@@ -178,7 +178,7 @@ function Trend() {
         </div>
       </div>
       <div className="trend-plot">
-        <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1} debounce={30}>
+        <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1} debounce={0}>
           <LineChart
             data={data}
             margin={{ left: 14, right: 14, top: 10, bottom: 0 }}
