@@ -3,7 +3,7 @@ import { useNavigate, useLocation, Navigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { AnimatePresence, m } from 'motion/react'
 import { CircleCheck, X } from 'lucide-react'
-import { read, write, type Role } from '@/lib/session'
+import { read, write, useSession, type Role } from '@/lib/session'
 import { useConditions } from '@/lib/readiness'
 import { Context, sections, type Section } from '@/lib/dashboard'
 import { defaults, filtered, summarize, type Filters, type Student } from '@/lib/records'
@@ -11,15 +11,30 @@ import { readSchool } from '@/lib/db'
 import { isAcademic, scopeSchool, ofKind, byId, openBatch } from '@/academics/model'
 const Academy = lazy(() => import('@/academics/Academy'))
 import { Placeholder } from '@/components/common'
+import { today } from '@/academics/model'
+import { usePrefs } from '@/system/preferences'
+import '@/system/tools.css'
 import { Header, Sidebar } from './Navigation'
 import { Heading, Metrics, Recent } from './Dashboard'
 const Charts = lazy(() => import('./Charts'))
 import Panel from './Panel'
 
 export default function Workspace({ role }: { role: Role }) {
+  const uid = useSession((s) => s.uid)
+  const [day, refresh] = useState(today)
+  const prefs = usePrefs()
+  useEffect(() => {
+    const t = setInterval(() => refresh(today()), 30000)
+    const focus = () => refresh(today())
+    window.addEventListener('focus', focus)
+    return () => {
+      clearInterval(t)
+      window.removeEventListener('focus', focus)
+    }
+  }, [])
   const [filters, setFilters] = useState<Filters>(() => {
     try {
-      const saved = JSON.parse(read('lms:filters:' + role, true) ?? 'null') as Filters | null
+      const saved = JSON.parse(read('lms:filters:' + uid, true) ?? 'null') as Filters | null
       if (
         saved &&
         /^\d{4}$/.test(saved.year) &&
@@ -29,11 +44,11 @@ export default function Workspace({ role }: { role: Role }) {
     } catch {
       /* Invalid preferences fall back to the initial cohort. */
     }
-    return defaults
+    return { ...defaults, year: read('lms:year:' + uid) ?? '2026' }
   })
   useEffect(() => {
-    write('lms:filters:' + role, JSON.stringify(filters), true)
-  }, [filters, role])
+    write('lms:filters:' + uid, JSON.stringify(filters), true)
+  }, [filters, uid])
   const [text, toast] = useState('')
   const { compact } = useConditions()
   const { pathname, state } = useLocation()
@@ -42,15 +57,22 @@ export default function Workspace({ role }: { role: Role }) {
   const section = name as Section | undefined
   const active = isAcademic(section) ? undefined : section
   const page = (active ? state?.background : section) as Section | undefined
-  const [privacy, setHidden] = useState(read('lms:mask:' + role, true) === 'yes')
+  const [privacy, setHidden] = useState(read('lms:mask:' + uid, true) === 'yes')
   function setPrivacy(value: boolean) {
-    write('lms:mask:' + role, value ? 'yes' : null, true)
+    write('lms:mask:' + uid, value ? 'yes' : null, true)
     setHidden(value)
   }
   const masked = role === 'Viewer' || privacy
   const canLog = !masked && (role === 'Admin' || role === 'Coordinator')
-  const data = useLiveQuery(readSchool, [])
-  const school = useMemo(() => (data ? scopeSchool(data, role) : undefined), [data, role])
+  const data = useLiveQuery(readSchool, [day])
+  const user = data?.users?.find((u) => u.id === uid && u.active && u.role === role)
+  useEffect(() => {
+    if (data && !user) useSession.getState().logout()
+  }, [data, user])
+  const school = useMemo(
+    () => (data ? scopeSchool(data, role, user?.assigned) : undefined),
+    [data, role, user]
+  )
   const all = useMemo(
     () => school?.students.filter((r) => r.year === filters.year && !r.archived),
     [school, filters.year]
@@ -92,7 +114,11 @@ export default function Workspace({ role }: { role: Role }) {
       go(path, {
         replace: !!active,
         state: overlay
-          ? { fromDashboard: !active || !!state?.fromDashboard, background: page, baseId }
+          ? {
+              fromDashboard: !active || !!state?.fromDashboard,
+              background: next === 'tour' ? 'students' : page,
+              baseId,
+            }
           : null,
       })
     } else if (!active) window.scrollTo({ top: 0, behavior: compact ? 'instant' : 'smooth' })
@@ -129,9 +155,13 @@ export default function Workspace({ role }: { role: Role }) {
       (studentId && active !== 'preview' && active !== 'log'))
   )
     return <Navigate to="/404" replace />
-  if ((active === 'users' && role !== 'Admin') || (active === 'log' && !canLog))
+  if (
+    (page === 'users' && (role !== 'Admin' || masked)) ||
+    (page === 'import' && !canLog) ||
+    (active === 'log' && !canLog)
+  )
     return <Navigate to="/dashboard" replace />
-  if (!all || !school)
+  if (!all || !school || !user)
     return (
       <div className="mx-auto max-w-7xl p-6">
         <Placeholder />
@@ -143,6 +173,7 @@ export default function Workspace({ role }: { role: Role }) {
     <Context.Provider
       value={{
         role,
+        user,
         school,
         page,
         setPrivacy,
@@ -160,7 +191,7 @@ export default function Workspace({ role }: { role: Role }) {
         open,
       }}
     >
-      <div className="workspace">
+      <div className={'workspace ' + (prefs.dense ? 'dense' : '')}>
         <a
           className="skip"
           href="#content"

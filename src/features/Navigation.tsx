@@ -26,9 +26,12 @@ import {
   faMagnifyingGlass,
   faUser,
   faGear,
+  faCircleQuestion,
+  faCircleCheck,
 } from '@fortawesome/free-solid-svg-icons'
 import { faBell } from '@fortawesome/free-regular-svg-icons'
-import { accounts, read, useSession, write } from '@/lib/session'
+import { usePrefs } from '@/system/preferences'
+import { read, useSession, write } from '@/lib/session'
 import { useDashboard, sections, type Section } from '@/lib/dashboard'
 import { initials } from '@/lib/utils'
 import { useConditions } from '@/lib/readiness'
@@ -80,7 +83,8 @@ const groups: [string, [Destination, LucideIcon][]][] = [
   ],
 ]
 function Nav({ small = false, close }: { small?: boolean; close?: () => void }) {
-  const { open, page, role, stats } = useDashboard()
+  const reminders = usePrefs((s) => s.reminders)
+  const { open, page, role, stats, masked, canLog } = useDashboard()
   const active = page === 'student' ? 'students' : page
   return (
     <nav aria-label="Main navigation">
@@ -89,9 +93,9 @@ function Nav({ small = false, close }: { small?: boolean; close?: () => void }) 
           <h2>{heading}</h2>
           {items.map(([path, Symbol]) => {
             if (
-              (path === 'users' && role !== 'Admin') ||
+              (path === 'users' && (role !== 'Admin' || masked)) ||
               (path === 'instructors' && role === 'Instructor') ||
-              (path === 'import' && (role === 'Viewer' || role === 'Instructor'))
+              (path === 'import' && !canLog)
             )
               return null
             const label =
@@ -106,25 +110,19 @@ function Nav({ small = false, close }: { small?: boolean; close?: () => void }) 
                 className="navlink"
                 aria-label={small ? label : undefined}
                 aria-current={selected ? 'page' : undefined}
-                aria-disabled={path === 'import' || undefined}
+
                 onClick={() => {
-                  if (path !== 'import') {
-                    close?.()
-                    open(path === 'dashboard' ? undefined : path)
-                  }
+                  close?.()
+                  open(path === 'dashboard' ? undefined : path)
                 }}
               >
                 <Symbol size={18} />
                 <span>{label}</span>
-                {path === 'follow-ups' && stats.overdue > 0 && <b>{stats.overdue}</b>}
-                {path === 'import' && <small>Phase 3</small>}
+                {path === 'follow-ups' && reminders && stats.overdue > 0 && <b>{stats.overdue}</b>}
               </button>
             )
-            return small || path === 'import' ? (
-              <Hint
-                key={path}
-                label={path === 'import' ? 'Excel import is scheduled for Phase 3' : label}
-              >
+            return small ? (
+              <Hint key={path} label={label}>
                 {button}
               </Hint>
             ) : (
@@ -159,13 +157,38 @@ export function Sidebar() {
   )
 }
 export function Header() {
-  const { role, open, active, masked, stats, page } = useDashboard()
+  const { role, open, active, masked, stats, page, user } = useDashboard()
   const logout = useSession((s) => s.logout)
   const { offline } = useConditions()
   const [drawer, set] = useState(false)
-  const account = accounts[role]
+  const account = user
+  const reminders = usePrefs((s) => s.reminders)
   useEffect(() => {
     function key(e: KeyboardEvent) {
+      if (
+        !active &&
+        !document.querySelector('[role="dialog"]') &&
+        !(e.target as HTMLElement).closest('input,textarea,[contenteditable],select,[role="combobox"]')
+      ) {
+        const dest: Record<string, Section> = { '?': 'help', '/': 'search' }
+        const links: Record<string, Section> = {
+          s: 'students',
+          f: 'follow-ups',
+          r: 'reports',
+          p: 'placements',
+        }
+        const target = e.altKey
+          ? links[e.key.toLowerCase()]
+          : !e.ctrlKey && !e.metaKey
+            ? dest[e.key]
+            : undefined
+        if (target) {
+          e.preventDefault()
+          set(false)
+          open(target)
+          return
+        }
+      }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
         if (!active && !document.querySelector('[role="dialog"]')) {
@@ -197,7 +220,11 @@ export function Header() {
       <div className="crumbs">
         <span>LMS</span>
         <ChevronRight />
-        <span>{page ? 'Training & Academics' : 'Overview'}</span>
+        <span>
+          {page === 'student'
+            ? 'Training & Academics'
+            : (groups.find(([, items]) => items.some(([key]) => key === page))?.[0] ?? 'Overview')}
+        </span>
         <ChevronRight />
         <strong>{page ? sections[page] : 'Dashboard'}</strong>
       </div>
@@ -221,6 +248,15 @@ export function Header() {
             <span>{masked ? 'Search courses or batches' : 'Search students, CNIC, or batch.'}</span>
           </button>
         </Hint>
+        <Hint label="Help & shortcuts (?)">
+          <button
+            className="help-tool tool"
+            aria-label="Help and shortcuts"
+            onClick={() => open('help')}
+          >
+            <Icon icon={faCircleQuestion} />
+          </button>
+        </Hint>
         <Hint label="Notifications">
           <button
             className="notifications tool"
@@ -228,7 +264,7 @@ export function Header() {
             onClick={() => open('notifications')}
           >
             <Icon icon={faBell} />
-            {stats.overdue > 0 && <b>{stats.overdue}</b>}
+            {reminders && stats.overdue > 0 && <b>{stats.overdue}</b>}
           </button>
         </Hint>
         <DropdownMenu>
@@ -246,11 +282,18 @@ export function Header() {
             <DropdownMenuLabel>
               {account.name}
               <small className="block font-normal text-muted-foreground">{account.email}</small>
+              <small className="block font-normal">
+                <Icon icon={faCircleCheck} /> {offline ? 'Offline - local data' : 'Online - local data'}
+              </small>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => open('profile')}>
               <Icon icon={faUser} />
               My profile
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => open('help')}>
+              <Icon icon={faCircleQuestion} />
+              Help & shortcuts
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => open('settings')}>
               <Icon icon={faGear} />

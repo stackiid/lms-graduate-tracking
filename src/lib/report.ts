@@ -13,7 +13,7 @@ export function performance(s: Summary, org: string) {
 }
 export function encode(value: string | number) {
   const str = String(value)
-  return '"' + (/^[=+@\-\t\r]/.test(str) ? "'" : '') + str.replaceAll('"', '""') + '"'
+  return '"' + (/^\s*[=+@-]|^[\t\r\n]/.test(str) ? "'" : '') + str.replaceAll('"', '""') + '"'
 }
 export function reportCsv(s: Summary, filters: Filters, rows: Student[]) {
   const g = s.grads.length,

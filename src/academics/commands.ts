@@ -1,6 +1,21 @@
 import { isValid, parseISO } from 'date-fns'
 import { z } from 'zod'
-import { accounts, type Role } from '@/lib/session'
+import {
+  advance,
+  job as currentJob,
+  days,
+  methods,
+  modes,
+  offset,
+  schedule,
+  relevance,
+  results,
+  sources,
+  sync,
+  types,
+} from '@/outcomes/tracking'
+import type { User } from '@/lib/users'
+import { accounts, roles, type Role } from '@/lib/session'
 import {
   byId,
   capacity,
@@ -13,6 +28,7 @@ import {
   openBatch,
   phoneNumber,
   project,
+  today,
   type Fields,
   type Item,
   type Kind,
@@ -100,8 +116,8 @@ function batchFor(s: School, v: Fields) {
   requireThat(openBatch(s, b), 'This batch or one of its partners is inactive.', 'batchId')
   return b
 }
-export type Change = { item?: Item; students: Learner[]; message: string; year?: string }
-export function apply(s: School, t: Task, values: Fields, role: Role): Change {
+export type Change = { user?: User; item?: Item; students: Learner[]; message: string; year?: string }
+export function apply(s: School, t: Task, values: Fields, role: Role, actor?: User): Change {
   const v = Object.fromEntries(Object.entries(values).map(([k, val]) => [k, val.trim()]))
   const type = t.type
   const canGrade = type === 'progress' && role === 'Instructor'
@@ -122,6 +138,39 @@ export function apply(s: School, t: Task, values: Fields, role: Role): Change {
   if (v.whatsapp) {
     requireThat(validPhone(v.whatsapp), 'Enter a valid Pakistani mobile number.', 'whatsapp')
     v.whatsapp = phoneNumber(v.whatsapp)
+  }
+  if (type === 'user') {
+    requireThat(role === 'Admin' && s.users, 'Only administrators can edit users.')
+    const old = s.users.find((u) => u.id === t.id)
+    requireThat(!t.id || old, 'Account no longer exists.')
+    const user: User = {
+      ...old,
+      id: t.id ?? crypto.randomUUID(),
+      name: v.name,
+      email: v.email.toLowerCase(),
+      role: v.role as Role,
+      active: v.active === 'yes',
+      assigned: v.role === 'Instructor' ? v.assigned : undefined,
+    }
+    requireThat(
+      roles.includes(user.role) && user.name.length >= 2 && user.email,
+      'Enter a name, email and role.'
+    )
+    if (user.role === 'Instructor')
+      requireThat(byId(s, v.assigned)?.kind === 'instructors', 'Select an instructor.', 'assigned')
+    requireThat(
+      !s.users.some((u) => u.id !== user.id && u.email === user.email),
+      'Email is already in use.',
+      'email'
+    )
+    if (user.id === 'Admin' || user.id === actor?.id)
+      requireThat(user.active && user.role === 'Admin', 'Keep this administrator account active.')
+    if (roles.some((k) => k === user.id)) requireThat(user.role === user.id, 'Built-in roles are fixed.')
+    return {
+      user,
+      students: [],
+      message: 'Account ' + (old ? 'updated' : 'created') + ' - ' + user.name,
+    }
   }
   if (Object.hasOwn(names, type)) {
     const kind = type as Kind
@@ -344,12 +393,95 @@ export function apply(s: School, t: Task, values: Fields, role: Role): Change {
   const e = latest(row)
   if (canGrade)
     requireThat(
-      e && map.get(e.batchId)?.instructors === instructorId,
+      e && map.get(e.batchId)?.instructors === (s.assigned ?? instructorId),
       'This student is outside your assigned batches.'
     )
+  if (type === 'schedule') {
+    requireThat(
+      targets.every((r) => r.status === 'Graduated' && !r.unavailable),
+      'Select available graduates.'
+    )
+    requireThat(
+      v.date >= today() && targets.every((r) => v.date >= (latest(r)?.ended ?? '')),
+      'Choose today or a later date after graduation.',
+      'date'
+    )
+    requireThat(
+      days.includes(Number(v.days)) && methods.includes(v.method),
+      'Choose the check and contact method.'
+    )
+    return update(
+      targets.map((r) => {
+        const next = { ...r }
+        schedule(next, Number(v.days), v.date, v.method)
+        next.reminder = v.reminder
+        return next
+      }),
+      'Scheduled ' + targets.length + ' follow-up(s)'
+    )
+  }
+  if (type === 'verify') {
+    requireThat(
+      targets.every((r) => r.status === 'Graduated' && currentJob(r)),
+      'Select active placements.'
+    )
+    return update(
+      targets.map((r) => {
+        const next = structuredClone(r)
+        currentJob(next)!.verified = true
+        sync(next)
+        return next
+      }),
+      targets.length + ' placements verified'
+    )
+  }
+  if (type === 'endWork') {
+    const j = row.work.find((i) => i.key === t.workKey)
+    requireThat(j && !j.ended, 'Select an active placement.')
+    requireThat(v.date >= j.date, 'End date cannot predate the start date.', 'date')
+    requireThat(v.reason?.length >= 3, 'Give a reason for ending the job.', 'reason')
+    j.ended = v.date
+    j.reason = v.reason
+    sync(row)
+    return update([row], 'Placement ended for ' + row.name)
+  }
   if (type === 'placement') {
     requireThat(row.status === 'Graduated', 'Only graduates can have placements.')
+    const original = row.work.find((j) => j.key === t.workKey)
+    const previous = row.work.find((j) => j.key === t.replaceKey)
+    requireThat(!t.workKey || original, 'Placement no longer exists.')
+    requireThat(
+      !t.replaceKey || (previous && !previous.ended && previous.date <= v.date),
+      'New role cannot start before the previous role.',
+      'date'
+    )
+    requireThat(
+      !original?.ended || v.date <= original.ended,
+      'Start date cannot follow the end date.',
+      'date'
+    )
+    requireThat(
+      types.includes(v.type) &&
+        modes.includes(v.mode) &&
+        relevance.includes(v.relevance) &&
+        sources.includes(v.source),
+      'Choose a valid placement type, mode, relevance and source.'
+    )
+    requireThat(v.company && v.title && v.location, 'Company, job title and city are required.')
+    requireThat(
+      !row.work.some(
+        (j) =>
+          j !== original &&
+          j.date === v.date &&
+          j.company.toLowerCase() === v.company.toLowerCase() &&
+          j.title.toLowerCase() === v.title.toLowerCase()
+      ),
+      'This placement already exists for the graduate.',
+      'company'
+    )
     const job: Work = {
+      ...original,
+      key: original?.key ?? crypto.randomUUID(),
       title: v.title,
       company: v.company,
       salary: validNumber(v, 'salary', 1, 999999999),
@@ -361,23 +493,34 @@ export function apply(s: School, t: Task, values: Fields, role: Role): Change {
       month: Number(v.date.slice(5, 7)) - 1,
       source: v.source,
       relevance: v.relevance,
-      order: Math.min(...s.students.map((r) => r.job?.order ?? 0)) - 1,
+      order: original?.order ?? -s.revision - 10000,
     }
     requireThat(
       v.date >= (e?.ended ?? e?.date ?? row.contact.registered),
       'Placement cannot predate graduation.',
       'date'
     )
-    row.work.unshift(job)
-    row.work.sort((a, b) => b.date.localeCompare(a.date))
-    row.job = row.work[0]
-    row.outcome =
-      row.work[0].type === 'Formal job'
-        ? 'Placed (Formal)'
-        : row.work[0].type === 'Freelance'
-          ? 'Freelancing'
-          : 'Self-employed'
-    return update([row], 'Placement recorded')
+    if (previous) {
+      previous.ended = v.date
+      previous.reason = 'Changed job to ' + v.company
+    }
+    if (original) row.work[row.work.indexOf(original)] = job
+    else row.work.unshift(job)
+    sync(row)
+    if (currentJob(row) === job) {
+      if (!original) schedule(row, 30, offset(job.date, 30))
+      else if (
+        original.date !== job.date &&
+        row.next === offset(original.date, row.days) &&
+        !row.reminder
+      ) {
+        schedule(row, row.days, offset(job.date, row.days), row.method)
+      }
+    }
+    return update(
+      [row],
+      original ? 'Placement updated' : previous ? 'Job change recorded' : 'Placement recorded'
+    )
   }
   if (type === 'check') {
     requireThat(
@@ -385,20 +528,25 @@ export function apply(s: School, t: Task, values: Fields, role: Role): Change {
       'Only available graduates can be contacted.'
     )
     requireThat(v.note?.length >= 3, 'Enter at least three characters about the outcome.', 'note')
+    requireThat(
+      days.includes(Number(v.days)) && methods.includes(v.method) && results.includes(v.outcome),
+      'Select the milestone, contact method and outcome.'
+    )
+    requireThat(
+      !['Retained', 'Left job'].includes(v.outcome) || currentJob(row),
+      'Record a placement before assessing retention.',
+      'outcome'
+    )
     const entry = {
+      workId: currentJob(row)?.key,
       note: v.note,
-      staff: accounts[role].name,
+      staff: actor?.name ?? accounts[role].name,
       method: v.method,
       time: new Date().toISOString(),
       outcome: v.outcome,
       days: Number(v.days),
     }
-    row.checks.unshift(entry)
-    row.log = entry
-    if (entry.outcome !== 'No response') {
-      row.checked = true
-      if (row.days === entry.days) row.due = undefined
-    }
+    advance(row, entry)
     return update([row], 'Follow-up saved for ' + row.name)
   }
   requireThat(e?.state === 'Enrolled', 'Select a current enrollment.')
@@ -414,6 +562,7 @@ export function apply(s: School, t: Task, values: Fields, role: Role): Change {
       e.certificate = 'CERT-' + row.id.slice(4) + '-' + String(row.enrollments.length).padStart(2, '0')
       row.month = Number(v.date.slice(5, 7)) - 1
       row.outcome = 'Seeking'
+      schedule(row, 30, offset(v.date, 30))
     } else {
       requireThat(v.reason?.length >= 3, 'Enter a dropout reason.', 'reason')
       e.state = 'Dropped'

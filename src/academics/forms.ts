@@ -1,3 +1,5 @@
+import { methods, results, types, modes, relevance, sources } from '@/outcomes/tracking'
+import { roles } from '@/lib/session'
 import { format } from 'date-fns'
 import {
   byId,
@@ -115,7 +117,95 @@ export function defineForm(task: Task, s: School, year: string): Definition {
     numeric('attendance', 'Attendance (%)', String(current?.attendance ?? 0)),
     numeric('score', 'Final Score (0-100)', String(current?.score ?? ''), type === 'graduate'),
   ]
+  const graduate: Field = {
+    ...pick(
+      'studentId',
+      'Graduate',
+      s.students
+        .filter(
+          (r) =>
+            r.year === year &&
+            !r.archived &&
+            r.status === 'Graduated' &&
+            (type === 'placement' || !r.unavailable)
+        )
+        .map((r) => ({
+          value: r.id,
+          label: r.name + ' · ' + r.id,
+          keywords: r.cnic + ' ' + r.phone + ' ' + r.batch,
+        }))
+    ),
+    type: 'picker',
+    hint: 'Find graduate by name, ID or batch',
+  }
+  const work = row?.work.find((j) => j.key === task.workKey)
+  const common = [
+    pick('days', 'Retention Check', ['30', '90', '180'], String(row?.days ?? 30)),
+    pick('method', 'Contact Method', methods, row?.method ?? 'Call'),
+  ]
   switch (type) {
+    case 'user': {
+      const u = s.users?.find((u) => u.id === id)
+      return {
+        title: u ? 'Edit User' : 'Add User',
+        button: 'Save User',
+        summary: 'Demo accounts use the public sign-in password. Use fictional details only.',
+        fields: [
+          text('name', 'Full Name', true, { initial: u?.name }),
+          text('email', 'Work Email', true, { type: 'email', initial: u?.email }),
+          pick(
+            'role',
+            'Role',
+            u && roles.some((r) => r === u.id) ? [u.role] : roles,
+            u?.role ?? 'Viewer'
+          ),
+          pick(
+            'assigned',
+            'Instructor Assignment',
+            ofKind(s, 'instructors').map((i) => ({ label: i.name, value: i.id })),
+            u?.assigned ?? '',
+            false,
+            false
+          ),
+          checkbox('active', 'Active account', u?.active === false ? 'no' : 'yes'),
+        ],
+      }
+    }
+    case 'endWork':
+      return {
+        title: 'End Placement',
+        button: 'End Placement',
+        summary: person + ' · ' + work?.company + '. The role stays in placement history.',
+        danger: true,
+        fields: [
+          { ...date('date', 'End Date', when), wide: true },
+          area('reason', 'Reason for Leaving', 'Contract completed, role change or termination', true),
+        ],
+      }
+    case 'verify':
+      return {
+        title: 'Verify placements',
+        summary:
+          'Confirm that you checked documentation for all ' + task.ids?.length + ' selected placements.',
+        button: 'Verify placements',
+        fields: [],
+      }
+    case 'schedule':
+      return {
+        title: row?.next ? 'Reschedule Follow-up' : 'Schedule Follow-up',
+        summary:
+          person ||
+          task.ids?.length + ' graduates. This replaces existing reminders for this selection.',
+        button: 'Save Schedule',
+        fields: [
+          ...common,
+          {
+            ...date('date', 'Reminder Date', row?.next && row.next > when ? row.next : when),
+            wide: true,
+          },
+          { ...area('reminder', 'Reminder Note', 'What needs checking?'), initial: row?.reminder },
+        ],
+      }
     case 'organizations':
       return {
         title: add + 'Organization',
@@ -302,43 +392,46 @@ export function defineForm(task: Task, s: School, year: string): Definition {
       }
     case 'placement':
       return {
-        title: 'Add Placement',
-        summary: person,
+        title: work ? 'Edit Placement' : task.replaceKey ? 'Change Job' : 'Add Placement',
+        summary: task.replaceKey
+          ? 'The previous role ends on the new start date.'
+          : person || 'Record a formal job, freelance, or self-employed outcome for a graduate.',
+        data: work
+          ? Object.fromEntries(
+              Object.entries({ ...work, verified: work.verified ? 'yes' : 'no' }).map(([k, v]) => [
+                k,
+                String(v),
+              ])
+            )
+          : undefined,
         button: 'Save Placement',
         fields: [
-          pick('type', 'Placement Type', ['Formal job', 'Freelance', 'Self-employed'], 'Formal job'),
+          ...(row ? [] : [graduate]),
+          pick('type', 'Placement Type', types, 'Formal job'),
           text('company', 'Company / Client'),
           text('title', 'Job Title / Role'),
           text('location', 'City', true, { initial: row?.city }),
-          pick('mode', 'Work Mode', ['On-site', 'Hybrid', 'Remote'], 'On-site'),
+          pick('mode', 'Work Mode', modes, 'On-site'),
           numeric('salary', 'Monthly Salary (PKR)'),
           date('date', 'Start Date', when),
-          pick('relevance', 'Course Relevance', ['In field', 'Related', 'Outside field'], 'In field'),
-          pick(
-            'source',
-            'Placement Source',
-            ['Company referral', 'Own effort', 'Job fair', 'Training partner', 'Other'],
-            'Own effort',
-            true
-          ),
+          pick('relevance', 'Course Relevance', relevance, 'In field'),
+          pick('source', 'Placement Source', sources, 'Own effort', !!row),
           checkbox('verified', 'Mark as Verified (offer letter or contract checked)', 'no'),
         ],
       }
     case 'check':
       return {
         title: 'Log Follow-up',
-        summary: person + ' · ' + format(new Date(), 'dd MMM yyyy') + '. This saves a local note only.',
+        summary:
+          (person || 'Choose an available graduate') +
+          ' · ' +
+          format(new Date(), 'dd MMM yyyy') +
+          '. This saves a local note only.',
         button: 'Save Follow-up',
         fields: [
-          pick('days', 'Retention Check', ['30', '90', '180'], String(row?.days ?? 30)),
-          pick('method', 'Contact Method', ['Call', 'WhatsApp', 'Email', 'Visit'], 'Call'),
-          pick(
-            'outcome',
-            'Outcome',
-            ['Completed', 'Retained', 'Seeking', 'Higher study', 'No response'],
-            'Completed',
-            true
-          ),
+          ...(row ? [] : [{ ...graduate, wide: true }]),
+          ...common,
+          pick('outcome', 'Outcome', results, 'Completed', true),
           area('note', 'Outcome Notes', 'What did the graduate confirm?', true),
         ],
       }

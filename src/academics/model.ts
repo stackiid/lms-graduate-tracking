@@ -1,3 +1,5 @@
+import { read } from '@/lib/session'
+import type { User } from '@/lib/users'
 import { format, parseISO, isValid } from 'date-fns'
 import { courses, instructors, orgs, type Student } from '@/lib/records'
 import type { Role } from '@/lib/session'
@@ -21,7 +23,7 @@ export type Enrollment = {
   reason?: string
   ended?: string
 }
-export type Check = NonNullable<Student['log']> & { days: number; outcome: string }
+export type Check = NonNullable<Student['log']> & { days: number; outcome: string; workId?: string }
 export type Work = NonNullable<Student['job']> & {
   date: string
   mode: string
@@ -29,6 +31,9 @@ export type Work = NonNullable<Student['job']> & {
   relevance: string
   type: string
   location: string
+  key?: string
+  ended?: string
+  reason?: string
 }
 export type Learner = Student & {
   contact: Fields
@@ -37,8 +42,17 @@ export type Learner = Student & {
   enrollments: Enrollment[]
   checks: Check[]
   work: Work[]
+  next?: string
+  method?: string
+  reminder?: string
 }
-export type School = { items: Item[]; students: Learner[]; revision: number }
+export type School = {
+  items: Item[]
+  students: Learner[]
+  revision: number
+  users?: User[]
+  assigned?: string
+}
 export type Action =
   | Kind
   | 'student'
@@ -52,7 +66,18 @@ export type Action =
   | 'transfer'
   | 'placement'
   | 'check'
-export type Task = { type: Action; id?: string; ids?: string[]; batchId?: string }
+  | 'schedule'
+  | 'verify'
+  | 'endWork'
+  | 'user'
+export type Task = {
+  type: Action
+  id?: string
+  workKey?: string
+  replaceKey?: string
+  ids?: string[]
+  batchId?: string
+}
 export const academicPages = [
   'students',
   'student',
@@ -61,13 +86,22 @@ export const academicPages = [
   'instructors',
   'batches',
   'enrollments',
+  'placements',
+  'follow-ups',
+  'reports',
+  'settings',
+  'import',
+  'users',
 ]
 export const isAcademic = (page?: string) => !!page && academicPages.includes(page)
 export const today = () => format(new Date(), 'yyyy-MM-dd')
 export function prettyDate(value?: string) {
   if (!value) return 'Not recorded'
   const d = parseISO(value)
-  return isValid(d) ? format(d, 'dd MMM yyyy') : 'Invalid date'
+  const pattern = read('lms:date')
+  return isValid(d)
+    ? format(d, pattern === 'dd/MM/yyyy' || pattern === 'yyyy-MM-dd' ? pattern : 'dd MMM yyyy')
+    : 'Invalid date'
 }
 export function formalCNIC(value: string) {
   const n = value.replace(/\D/g, '').slice(0, 13)
@@ -101,9 +135,11 @@ export const linked = (s: School, b: Item) =>
 export const openBatch = (s: School, b: Item) =>
   ['Running', 'Scheduled'].includes(b.status) && linked(s, b)
 export const instructorId = 'instructor-0'
-export function scopeSchool(data: School, role: Role): School {
+export function scopeSchool(data: School, role: Role, assigned = instructorId): School {
+  if (role === 'Admin') return data
+  data = { ...data, users: undefined, assigned }
   if (role !== 'Instructor') return data
-  const batches = ofKind(data, 'batches').filter((i) => i.instructors === instructorId)
+  const batches = ofKind(data, 'batches').filter((i) => i.instructors === assigned)
   const ids = new Set(batches.flatMap((b) => [b.id, b.organizations, b.courses, b.instructors]))
   const students = data.students
     .filter((r) => ids.has(latest(r)?.batchId ?? '') && !r.archived)

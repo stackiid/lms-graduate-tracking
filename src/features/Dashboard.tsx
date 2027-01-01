@@ -212,9 +212,15 @@ export function Badge({ label }: { label: string }) {
     'Active',
     'Placed',
     'Available',
+    'Retained',
+    'Applied',
+    'Ready',
   ].includes(label)
     ? 'green'
-    : label.endsWith(' overdue') || ['Dropped', 'Overdue', 'Cancelled', 'Archived'].includes(label)
+    : label.endsWith(' overdue') ||
+        ['Dropped', 'Overdue', 'Cancelled', 'Archived', 'Left job', 'Ended', 'Unreachable'].includes(
+          label
+        )
       ? 'red'
       : ['Due soon', 'Due today', 'Unverified', 'Inactive', 'Unavailable', 'Full', 'Paused'].includes(
             label

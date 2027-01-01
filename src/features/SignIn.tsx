@@ -11,7 +11,7 @@ import {
   faCircleExclamation,
 } from '@fortawesome/free-solid-svg-icons'
 import { faEye, faEyeSlash } from '@fortawesome/free-regular-svg-icons'
-import { accounts, authenticate, demoPass, roles, useSession, type Role } from '@/lib/session'
+import { accounts, demoPass, roles, useSession, type Role } from '@/lib/session'
 import { Brand, Hint } from '@/components/common'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -44,8 +44,24 @@ export default function SignIn() {
   function fail() {
     setError('root', { message: 'Incorrect email or password. Try again or choose a demo role below.' })
   }
-  function enter(role: Role) {
-    login(role, remember)
+  const [pending, busy] = useState(false)
+  async function enter(role?: Role, email?: string) {
+    if (pending) return
+    busy(true)
+    try {
+      const { signInDemo, db } = await import('@/lib/db')
+      const address = role ? (await db.users.get(role))?.email : email
+      const user = address && (await signInDemo(address))
+      if (!user) {
+        fail()
+        return
+      }
+      login(user.role, remember, user.id)
+    } catch {
+      setError('root', { message: 'Allow browser storage and close older LMS tabs to sign in.' })
+    } finally {
+      busy(false)
+    }
   }
   return (
     <div className="signin">
@@ -102,8 +118,7 @@ export default function SignIn() {
           <form
             noValidate
             onSubmit={handleSubmit(({ email, password }) => {
-              const role = authenticate(email, password)
-              if (role) enter(role)
+              if (password === demoPass) return enter(undefined, email)
               else fail()
             })}
             onChange={() => clearErrors('root')}
@@ -178,7 +193,7 @@ export default function SignIn() {
                 </m.div>
               )}
             </AnimatePresence>
-            <Button type="submit" className="primary">
+            <Button type="submit" className="primary" disabled={pending}>
               Sign In to Dashboard
             </Button>
           </form>
@@ -187,7 +202,13 @@ export default function SignIn() {
             <div>
               {roles.map((role) => (
                 <Hint label={accounts[role].access} key={role}>
-                  <Button type="button" variant="outline" className="role" onClick={() => enter(role)}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="role"
+                    disabled={pending}
+                    onClick={() => enter(role)}
+                  >
                     <Icon icon={icons[role]} className={role.toLowerCase()} />
                     {role}
                   </Button>

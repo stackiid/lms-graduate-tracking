@@ -1,8 +1,8 @@
 # LMS Graduate Tracking & Placement System
 
-**Phase 2 | Academic management | Version 0.2.0**
+**Phase 3 | Graduate outcomes, reporting and administration | Version 0.3.0**
 
-A browser-based React assignment for training institutions in Pakistan. This archive includes the working Phase 1 application, the new academic modules, TypeScript source, tests and a compiled static build in `dist`.
+A browser-based React assignment for training institutions in Pakistan. This archive includes all functionality from Phases 1 and 2, the new Phase 3 modules, sample workbooks, TypeScript source, tests and a compiled static build in `dist`.
 
 ## Start on Windows, macOS or Linux
 
@@ -24,13 +24,15 @@ npm run preview
 
 Use the server URL to load JavaScript modules. To serve the prebuilt site on a static host, copy the contents of `dist`. The app uses hash routes. No site was published with this release.
 
-### Continuing from Phase 1
+### Continuing from Phase 1 or 2
 
-1. Stop the Phase 1 development server and close its browser tabs.
+1. Stop the previous development server and close its browser tabs.
 2. Start this project on the same host and port and use the same browser profile. If you used a specific port previously, you can start Vite with `npm run dev -- --port 5173 --strictPort`, substituting that port.
 3. Sign in. IndexedDB upgrades the existing demonstration database automatically, retaining the original student identifiers and saved follow-up notes. New catalog entries link each enrollment to its training records.
 
-Browser storage is scoped to the protocol, host and port. A different port, a different site or a private window starts a separate dataset. An upgraded database is intended for Phase 2 and later versions. If you want to keep using Phase 1 independently, use another browser profile for the new app. Clearing site data removes local records.
+Browser storage is scoped to the protocol, host and port. A different port, a different site or a private window starts a separate dataset. An upgraded database is intended for Phase 3 and later versions. If you want to keep using the old version independently, use another browser profile for the new app. Clearing site data removes local records.
+
+Existing records keep their original salaries, job dates, verification flags and notes. Old reminders are converted to local dates once. A fresh demonstration includes a more detailed salary distribution and sample retention outcomes so its figures can differ from upgraded records. Use a separate browser profile to see the untouched reference sample.
 
 ## Sign-in accounts
 
@@ -38,12 +40,12 @@ Use `Placement26!` for any of the public demonstration accounts or select a role
 
 | Role | Work email | Capabilities |
 | --- | --- | --- |
-| Admin | salman.tariq@lms.edu.pk | Academic management, profiles, dashboard, account overview and local outcome entries |
-| Coordinator | coordinator@lms.edu.pk | Academic management, profile actions and follow-up logging |
+| Admin | salman.tariq@lms.edu.pk | All modules including accounts, activity history, backup, restore and reset |
+| Coordinator | coordinator@lms.edu.pk | Academic and graduate management, reports, imports and reversal of their own supported actions |
 | Instructor | instructor@lms.edu.pk | Assigned batches, student profiles and updates to current attendance and scores |
 | Viewer | viewer@lms.edu.pk | Read-only, masked student identities and contact data |
 
-Only the demo role is saved on login. Remember me uses localStorage. Other sign-ins use the current tab's sessionStorage. Sign out clears the saved role and the tab's dashboard filters. The instructor account is linked by record ID, so renaming the instructor preserves assignment scope.
+The selected role and local account ID are saved on login. The database records sign-in time and staff actions. Remember me uses localStorage. Other sign-ins use the current tab's sessionStorage. Sign out clears the saved role and the tab's dashboard filters. The instructor account is linked by record ID, so renaming the instructor preserves assignment scope.
 
 **Use fictional information only.** The app simulates authentication and role restrictions in the interface. Anyone with browser storage access can inspect local records. The privacy mask hides identifying fields in the interface and student CSV downloads. CNIC validation checks the field format and local duplicates only. There is no government identity lookup. No emails, WhatsApp messages or calls are sent.
 
@@ -66,7 +68,7 @@ Only the demo role is saved on login. Remember me uses localStorage. Other sign-
 - A batch's start year sets its academic year. Once an enrollment references a batch, that year stays fixed. Attendance and scores must be whole numbers between 0 and 100.
 - Current students and graduates occupy their original cohort's seats. Transfers and dropouts release seats. Archiving removes a student from live totals while keeping history. Restoring checks capacity again.
 - Inactive organizations, instructors or courses block new intake into the associated batches. Existing history remains readable. Editing a name or code updates linked views through stable IDs.
-- Dashboard totals count individual students. Graduates with multiple placement entries are counted once using their latest placement by date. Coverage counts graduates with completed follow-up checks. The sign-in panel retains the illustrative figures in the reference design.
+- Dashboard totals count individual students. Graduates with multiple placement entries are counted once using their latest active placement by date. Coverage counts graduates with completed follow-up checks. The sign-in panel retains the illustrative figures in the reference design.
 - IndexedDB writes check the data revision, including for bulk changes. If another tab has saved a change, reopen the form to load the latest version before resubmitting.
 
 ## Source and tooling
@@ -83,12 +85,66 @@ Only the demo role is saved on login. Remember me uses localStorage. Other sign-
 | src/academics/model.ts and commands.ts | Academic relationships, validation and state changes |
 | src/lib/db.ts | IndexedDB schema, upgrade and atomic writes |
 | src/components/ui | Local shadcn/ui components built with Radix |
+| src/outcomes | Placement and follow-up pages, scheduling, reporting, spreadsheet and PDF tools |
+| src/system | Account management, backup validation, settings, activity, command palette and tour |
+| examples | Four small Excel templates with a sample row in each |
 | tests | Unit tests, browser workflows and accessibility checks |
 
 The application uses React, Vite, strict TypeScript, Oxlint, Tailwind CSS, Font Awesome, Lucide React, Motion for React, Anime.js, React Router, Zustand, React Hook Form, Zod, Dexie, date-fns and Recharts. Inter is served locally through Fontsource. The supplied academic references use icons and initials, so no stock photos were added. Library notices are included under `public/licenses`.
 
-## Scope
+## Phase 3 demonstration
 
-This release implements the approved Phase 2 academic workflows. Placements and follow-ups can be recorded from student profiles. The separate placement management module, scheduled work queue, advanced reports, spreadsheet importing, and wider account administration remain in Phase 3. The Excel Import link is labeled accordingly. Release and hosting work remains in Phase 4.
+### Employment and retention
 
-See TESTING.md for validation, commands and limitations.
+1. Open **Placements**. The four cards summarize the selected academic year. The tabs and filters narrow the table and CSV export. A graduate with multiple active roles appears once, with their most recent active role.
+2. Choose **Add Placement**, search by name, ID or batch, and complete the form. Dates must follow graduation or fall on the same day. Monthly amounts are whole PKR. Evidence verification is a local checkbox. Select several rows and choose **Verify selected** after checking the evidence.
+3. Open the row menu to edit an existing role, change jobs, end a role or view history. A job change closes the selected role on the new start date. Adding a separate placement leaves other roles intact. Ending the last active role moves the graduate to Seeking. A student's profile retains every role.
+4. Use **Follow-ups** to review the 30, 90 and 180-day milestones. Select a summary card to focus the list. Open **Filters** to search by graduate, partner, channel or milestone. The due queue is ordered by date. Select multiple available graduates to schedule the same reminder.
+5. Choose **Log** to record an outcome. A successful check updates coverage, the student timeline and the next milestone. **No response** and **Unreachable** schedule another attempt three days later. Use **Mark Unavailable** on a profile to pause reminders. The bell shows overdue checks in the dashboard selection.
+
+Each available graduate has one next reminder. Graduation or a new latest placement starts a 30-day reminder. Later milestones use the active job start date or graduation date. When a late contact would put the next milestone in the past, the app uses the remaining interval from today. Dates use the local device calendar. Due soon covers the next seven days. The app checks dates on startup, focus and while open. There are no background notifications or external communications.
+
+The Completed view includes graduates who have completed at least one check, even if another milestone is now due. Retention uses an explicit Retained or Left job response tied to that placement. A Left job response records the contact result. Use **End placement** to enter the actual end date and reason.
+
+### Partner reports
+
+- Open **Reports** and choose the academic year and training filters. The four tabs cover partner and course performance, employers and employment types, dropout reasons, and metric definitions.
+- **Partner Export** supports all reports or the current tab. Choose Excel, PDF, CSV or Print. Student identifiers, individual contact details and free-form follow-up notes are omitted. The privacy mask also suppresses employer names and salaries.
+- The summary cards show the denominators. Rankings include courses with 15 or more graduates. The dropout report groups reasons by keywords. The built-in PDF font is intended for Latin text. Use Print or Excel for other scripts.
+
+### Excel and CSV import
+
+1. Sign in as Admin or Coordinator with privacy masking off. Under **Excel Import**, select Students, Enrollments, Placements or Follow-ups. Choose **Download template** or use the matching workbook from `examples`.
+2. Replace the example with fictional records. Use one header row, one row per student and the first worksheet. Use text cells for phone numbers and CNICs to preserve leading zeros. Enter dates as YYYY-MM-DD or ordinary Excel dates. Keep each file within 500 data rows, 50 columns and 3 MB.
+3. Select a macro-free XLSX or UTF-8 CSV. The app suggests column mappings. Review or change them and choose **Validate rows**. Extra columns can be left unused. Formulas, encrypted spreadsheets and legacy XLS files are unsupported.
+4. Review the preview. Duplicated CNICs, repeated students, missing IDs, invalid values and capacity conflicts are flagged. Download rejected rows with their reasons before saving. The confirmation button states exactly how many valid rows will be committed in one transaction.
+5. **Import history** shows the staff member, timestamp, file and row count. Roll back a batch to remove its new students or restore its previous records. Undo is blocked if it would overwrite later edits to affected students. Revalidate a stale preview after a change in another tab.
+
+| Sheet | Input rules |
+| --- | --- |
+| Students | Full name, 13-digit CNIC, Pakistani mobile, city and registration date. Optional batch code assigns an open seat. |
+| Enrollments | Existing registered or dropped student ID, a new batch code, and a valid enrollment date. |
+| Placements | Graduate ID, Formal job / Freelance / Self-employed, employer, title, salary, city, work mode, date, source and relevance. Verification accepts Yes or No. |
+| Follow-ups | Available graduate ID, 30 / 90 / 180, Call / WhatsApp / Email / Visit, outcome and notes. |
+
+Use the exact labels from the corresponding forms for dropdown values. Work modes are On-site, Remote and Hybrid. Relevance values are In field, Related and Outside field. Sources include Company referral, Own effort, Job fair, Training partner and Other. Contact outcomes include Completed, Retained, Left job, Seeking, Higher study, No response and Unreachable.
+
+### Accounts, backups and recovery
+
+- **Users** allows administrators to create, edit, assign and deactivate demo accounts. Select an instructor record for Instructor access. All accounts use the same public demonstration password. Built-in roles are fixed, and the main administrator always stays active.
+- **Settings** controls starting year, display dates, export format, animation, table density, session privacy and reminder badges. Preferences are browser-local. The initial year applies on the next sign-in.
+- **Storage & backup** shows browser storage estimates. An unmasked Admin can download a Phase 3 JSON snapshot of students, catalog, academic history, jobs, follow-ups, reminders and accounts. JSON contains readable personal fields. Protect it and use only fictional data.
+- A restore validates the snapshot and asks for confirmation before replacing local records. The reset button restores initial sample records. Both clear activity and undo history. Interface preferences and drafts are outside the backup.
+- **Activity history** supports undo for student archives, ended jobs and imports. Admins see all activity, other eligible users see their own. For older student archives, open Students and choose Archived, then Restore.
+
+### Workspace tools
+
+Press Ctrl + K or Cmd + K to search across academic years, open a recently viewed student, or navigate by page name. Search accepts partial names, IDs, CNICs, contact numbers, employer names and multiple keywords. Available results follow the active role and privacy mask. Use arrow keys and Enter to select a result.
+
+Press / for search, ? for contextual help, or Alt + S, P, F or R for Students, Placements, Follow-ups or Reports. Open the user menu to see connectivity, help and a six-step interactive tour. In Students, save combinations of the six filters by name. The search text is excluded. Use **Columns** in table footers to personalize visible fields. Edited forms save a tab-local draft. After an interrupted edit, reopen the same form before the database changes and choose **Resume draft**.
+
+## Release boundary
+
+This is the complete Phase 3 assignment. It includes a static production build, source, lockfile, tests, licenses and sample workbooks. The application runs entirely in the browser. No hosting, live authentication, external message services, production tracking or Phase 4 work has been started.
+
+See TESTING.md for verification and limitations.

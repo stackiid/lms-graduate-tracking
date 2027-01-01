@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+import { read, write } from '@/lib/session'
 import { ArrowLeft, Archive, Pencil, Phone, Plus, Printer, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/features/Dashboard'
@@ -8,9 +10,14 @@ import { byId, prettyDate, type Learner } from './model'
 import { AcademicActions } from './Enrollments'
 import { useEditor } from './shared'
 export default function Profile({ r }: { r: Learner }) {
-  const { masked, school, open, canLog } = useDashboard()
+  const { masked, school, open, canLog, user } = useDashboard()
   const edit = useEditor()
   const id = r.id
+  useEffect(() => {
+    const key = 'lms:recent:' + user.id
+    const ids = (read(key, true) || '').split(',').filter((v) => v && v !== r.id)
+    write(key, [r.id, ...ids].slice(0, 6).join(','), true)
+  }, [r.id, user.id])
   const editable = canLog && !r.archived
   const canTrack = editable && r.status === 'Graduated'
   const label = displayName(r, masked)
@@ -190,19 +197,59 @@ export default function Profile({ r }: { r: Learner }) {
                   {!masked && 'Salary: PKR ' + number(j.salary) + ' · '}
                   {j.relevance} · Source: {j.source}
                 </p>
+                {j.ended && (
+                  <p className="history-reason">
+                    Ended {prettyDate(j.ended)}
+                    {!masked && ' · ' + j.reason}
+                  </p>
+                )}
+                {canTrack && (
+                  <div className="row-actions mt-3">
+                    <Button
+                      variant="outline"
+                      onClick={() => edit({ type: 'placement', id, workKey: j.key })}
+                    >
+                      Edit placement
+                    </Button>
+                    {!j.ended && (
+                      <>
+                        <Button
+                          variant="outline"
+                          onClick={() => edit({ type: 'placement', id, replaceKey: j.key })}
+                        >
+                          Change job
+                        </Button>
+                        <Button
+                          variant="outline"
+                          className="danger-text"
+                          onClick={() => edit({ type: 'endWork', id, workKey: j.key })}
+                        >
+                          End placement
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                )}
               </article>
             ))}
           </section>
           <section className="panel profile-card">
             <h2>Follow-up Timeline</h2>
             {r.unavailable && <p>Contact paused while marked unavailable.</p>}
-            {r.due && !r.unavailable && (
+            {r.next && !r.unavailable && (
               <div className="spread pending-check">
-                <b>{r.days}-day retention check</b>
-                <Badge label={r.due} />
+                <b>
+                  {r.days}-day check · {prettyDate(r.next)}
+                </b>
+                <Badge label={r.due ?? 'Scheduled'} />
               </div>
             )}
-            {!r.checks.length && !r.due && <p>No contact attempts recorded.</p>}
+            {canTrack && !r.unavailable && (
+              <button className="link mb-3" onClick={() => edit({ type: 'schedule', id })}>
+                {r.next ? 'Reschedule' : 'Schedule'} follow-up
+              </button>
+            )}
+            {!r.checks.length && !r.next && <p>No contact attempts recorded.</p>}
             <ol className="timeline">
               {r.checks.map((c, i) => (
                 <li key={i}>

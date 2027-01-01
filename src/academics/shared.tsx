@@ -1,3 +1,4 @@
+import { useColumns } from '@/system/SavedViews'
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpDown, Search, X } from 'lucide-react'
 import { FontAwesomeIcon as Icon } from '@fortawesome/react-fontawesome'
@@ -35,13 +36,13 @@ export function PageTitle({
         <p>{hint}</p>
       </div>
       <div className="academic-tools">
-        {children}
         <Choice
           label="Academic year"
           value={filters.year}
           options={yearsIn(school)}
           change={(year) => setFilters({ ...defaults, year })}
         />
+        {children}
         {canLog && action && (
           <Button className="primary" onClick={() => edit(action)}>
             <Icon icon={action.type === 'student' ? faUserPlus : faPlus} />
@@ -120,13 +121,21 @@ export function Listing<T extends { id: string }>({
   size?: number
   identity?: (r: T) => string
 }) {
+  const { hidden, render } = useColumns(unit)
+  const customizable = columns
+    .slice(1)
+    .filter((c) => !c.className?.includes('action-cell') && c.label !== 'Actions')
+    .map((c) => c.label)
+  const visibleColumns = columns.filter(
+    (c) => !customizable.includes(c.label) || !hidden.includes(c.label)
+  )
   const [limit, setLimit] = useState(size)
   const [index, go] = useState(0)
   const [order, sort] = useState({ name: '', dir: 1 })
   useEffect(() => {
     go(0)
   }, [reset, limit, order])
-  const sorter = columns.find((c) => c.label === order.name)?.sort
+  const sorter = visibleColumns.find((c) => c.label === order.name)?.sort
   const sorted = sorter
     ? [...rows].sort((a, b) => {
         const l = sorter(a),
@@ -165,7 +174,7 @@ export function Listing<T extends { id: string }>({
                 />
               </th>
             )}
-            {columns.map((c) => (
+            {visibleColumns.map((c) => (
               <th
                 key={c.label}
                 className={c.className}
@@ -205,7 +214,7 @@ export function Listing<T extends { id: string }>({
                   />
                 </td>
               )}
-              {columns.map((c) => (
+              {visibleColumns.map((c) => (
                 <td className={c.className} key={c.label} data-label={c.label}>
                   {c.render(r)}
                 </td>
@@ -220,6 +229,7 @@ export function Listing<T extends { id: string }>({
           Showing {rows.length ? number(start + 1) : 0}-{number(start + visible.length)} of{' '}
           {number(rows.length)} {unit}
         </span>
+        <div className="row-actions">{render(customizable)}</div>
         <div className="listing-controls">
           <Choice
             label="Rows per page"

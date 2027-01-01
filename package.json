@@ -1,6 +1,6 @@
 {
   "name": "lms-graduate-tracking",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -28,8 +28,12 @@
     "date-fns": "^4.1.0",
     "dexie": "^4.2.0",
     "dexie-react-hooks": "^4.2.0",
+    "fflate": "^0.8.4",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
     "lucide-react": "^0.562.0",
     "motion": "^12.23.0",
+    "papaparse": "^5.7.2",
     "radix-ui": "^1.4.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
@@ -45,6 +49,7 @@
     "@playwright/test": "^1.56.0",
     "@tailwindcss/vite": "^4.1.0",
     "@types/node": "^24.10.0",
+    "@types/papaparse": "^5.5.3",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^5.1.0",

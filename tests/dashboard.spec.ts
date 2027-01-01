@@ -94,7 +94,8 @@ test('record search, sidebar, notifications and saving a check', async ({ page }
   await page.reload()
   await expect(page.getByRole('button', { name: 'Notifications, 13 overdue' })).toBeVisible()
   await page.getByRole('button', { name: /^Follow-ups/ }).click()
-  await dialog.getByText('Zainab Fatima').click()
+  await page.getByRole('button', { name: 'Completed', exact: true }).click()
+  await page.getByText('Zainab Fatima', { exact: true }).first().click()
   await expect(page.locator('.timeline')).toContainText('Employment confirmed.')
 })
 test('viewer masking, instructor scope and restricted routes', async ({ page }) => {

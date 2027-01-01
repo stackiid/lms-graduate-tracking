@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { m } from 'motion/react'
 import { useDashboard } from '@/lib/dashboard'
 import { EditorContext } from './shared'
@@ -9,6 +9,8 @@ import Catalog from './Catalog'
 import Editor from './Editor'
 import { type Kind, type Learner, type Task } from './model'
 import './academic.css'
+import { Placeholder } from '@/components/common'
+const Extensions = lazy(() => import('@/outcomes/Extensions'))
 export default function Academy({ page, student }: { page: string; student?: Learner }) {
   const { filters, compact } = useDashboard()
   const [task, edit] = useState<Task>()
@@ -22,7 +24,11 @@ export default function Academy({ page, student }: { page: string; student?: Lea
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.22 }}
       >
-        {page === 'student' ? (
+        {['placements', 'follow-ups', 'reports', 'users', 'settings', 'import'].includes(page) ? (
+          <Suspense fallback={<Placeholder />}>
+            <Extensions page={page} />
+          </Suspense>
+        ) : page === 'student' ? (
           student && <Profile r={student} />
         ) : page === 'students' ? (
           <Students key={generation} />

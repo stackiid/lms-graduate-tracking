@@ -1,3 +1,4 @@
+import { SavedViews } from '@/system/SavedViews'
 import { useState } from 'react'
 import { Archive, Download, RotateCcw, UserRoundPlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -182,6 +183,14 @@ export default function Students() {
             </button>
           )}
         </div>
+        <SavedViews
+          key={String(masked)}
+          data={f}
+          load={(data) => {
+            set(data)
+            select([])
+          }}
+        />
         {Object.values(f).some(Boolean) && (
           <button className="link" onClick={reset}>
             Clear filters

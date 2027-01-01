@@ -22,6 +22,7 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { useDashboard } from '@/lib/dashboard'
+import { read, write } from '@/lib/session'
 import { commit } from '@/lib/db'
 import { defaults } from '@/lib/records'
 import { formalCNIC, phoneNumber, today, type Task, type Fields } from './model'
@@ -277,18 +278,47 @@ export default function Editor({
   close: () => void
   saved: () => void
 }) {
-  const { school, filters, role, toast, setFilters } = useDashboard()
+  const { school, filters, role, toast, setFilters, user } = useDashboard()
   const [snapshot] = useState(school)
   const [form] = useState(() => defineForm(task, snapshot, filters.year))
   const [initial] = useState<Fields>(() =>
     Object.fromEntries(form.fields.map((f) => [f.key, form.data?.[f.key] ?? f.initial ?? '']))
   )
+  const draftKey = 'lms:draft:' + user.id + ':' + filters.year + ':' + JSON.stringify(task)
+  const [draft, setDraft] = useState<Fields | undefined>(() => {
+    try {
+      const d = JSON.parse(read(draftKey, true) || 'null')
+      return d && d.revision === snapshot.revision ? d.values : undefined
+    } catch {
+      return
+    }
+  })
   const [values, setValues] = useState(initial)
   const [errors, setErrors] = useState<Fields>({})
   const [discard, ask] = useState(false)
   const [opened, toggle] = useState(true)
   const [saving, busy] = useState(false)
+  const [committed, confirm] = useState<{ year?: string; message: string }>()
+  // Keep the editor mounted until the live read catches up with this write.
+  // The next action must take its snapshot from the new revision.
+  useEffect(() => {
+    if (!opened || !committed || school.revision <= snapshot.revision) return
+    if (committed.year && committed.year !== filters.year)
+      setFilters({ ...defaults, year: committed.year })
+    saved()
+    toast(committed.message)
+    toggle(false)
+  }, [opened, committed, school.revision, snapshot.revision, filters.year, setFilters, saved, toast])
   const dirty = Object.keys(values).some((k) => values[k] !== initial[k])
+  useEffect(() => {
+    if (!opened || saving) return
+    if (dirty) write(draftKey, JSON.stringify({ values, revision: snapshot.revision }), true)
+    else if (!draft) write(draftKey, null, true)
+  }, [dirty, opened, values, draftKey, snapshot, saving, draft])
+  function clearDraft() {
+    write(draftKey, null, true)
+    setDraft(undefined)
+  }
   const duplicate = values.cnic?.length === 15 && sameCNIC(snapshot, values.cnic, task.id)
   useEffect(() => {
     if (!dirty || !opened) return
@@ -320,19 +350,16 @@ export default function Editor({
       return
     }
     try {
-      const change = apply(snapshot, task, values, role)
+      const change = apply(snapshot, task, values, role, user)
       busy(true)
-      await commit(snapshot.revision, change)
-      if (change.year && change.year !== filters.year) setFilters({ ...defaults, year: change.year })
-      saved()
-      toast(change.message)
-      toggle(false)
+      await commit(snapshot.revision, change, task.type)
+      clearDraft()
+      confirm(change)
     } catch (e) {
       const field = (e instanceof Invalid && e.field) || 'form'
       fail({
         [field]: e instanceof Error ? e.message : 'Unable to save the record. Check browser storage.',
       })
-    } finally {
       busy(false)
     }
   }
@@ -358,13 +385,37 @@ export default function Editor({
             <Button autoFocus variant="outline" onClick={() => ask(false)}>
               Keep Editing
             </Button>
-            <Button variant="destructive" onClick={() => toggle(false)}>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                clearDraft()
+                toggle(false)
+              }}
+            >
               Discard Changes
             </Button>
           </div>
         ) : (
           <form onSubmit={submit} noValidate autoComplete="off">
             <div className="editor-body">
+              {draft && !dirty && (
+                <div className="dup-warning">
+                  A saved draft is available.
+                  <button
+                    type="button"
+                    className="link"
+                    onClick={() => {
+                      setValues(draft)
+                      setDraft(undefined)
+                    }}
+                  >
+                    Resume draft
+                  </button>
+                  <button type="button" className="link" onClick={clearDraft}>
+                    Delete draft
+                  </button>
+                </div>
+              )}
               {duplicate && (
                 <div role="alert" className="dup-warning">
                   <AlertTriangle size={17} />
@@ -376,30 +427,46 @@ export default function Editor({
                 </div>
               )}
               <div className="form-grid">
-                {form.fields.map((f) => (
-                  <div className={f.wide ? 'full-field' : ''} key={f.key}>
-                    {f.type !== 'checkbox' && (
-                      <label htmlFor={f.key}>
-                        {f.label}
-                        {f.required && <span aria-hidden="true"> *</span>}
-                      </label>
-                    )}
-                    <Control
-                      f={f}
-                      value={values[f.key]}
-                      invalid={!!errors[f.key]}
-                      set={(value) => {
-                        setValues((v) => ({ ...v, [f.key]: value }))
-                        setErrors((e) => ({ ...e, [f.key]: '', form: '' }))
-                      }}
-                    />
-                    {errors[f.key] && (
-                      <span className="error" role="alert">
-                        {errors[f.key]}
-                      </span>
-                    )}
-                  </div>
-                ))}
+                {form.fields
+                  .filter((f) => f.key !== 'assigned' || values.role === 'Instructor')
+                  .map((f) => (
+                    <div className={f.wide ? 'full-field' : ''} key={f.key}>
+                      {f.type !== 'checkbox' && (
+                        <label htmlFor={f.key}>
+                          {f.label}
+                          {f.required && <span aria-hidden="true"> *</span>}
+                        </label>
+                      )}
+                      <Control
+                        f={f}
+                        value={values[f.key]}
+                        invalid={!!errors[f.key]}
+                        set={(value) => {
+                          setValues((v) => {
+                            const selected =
+                              f.key === 'studentId'
+                                ? snapshot.students.find((r) => r.id === value)
+                                : undefined
+                            return {
+                              ...v,
+                              [f.key]: value,
+                              ...(selected && task.type === 'check'
+                                ? { days: String(selected.days), method: selected.method || 'Call' }
+                                : selected && task.type === 'placement'
+                                  ? { location: selected.city }
+                                  : {}),
+                            }
+                          })
+                          setErrors((e) => ({ ...e, [f.key]: '', form: '' }))
+                        }}
+                      />
+                      {errors[f.key] && (
+                        <span className="error" role="alert">
+                          {errors[f.key]}
+                        </span>
+                      )}
+                    </div>
+                  ))}
               </div>
             </div>
             {errors.form && (

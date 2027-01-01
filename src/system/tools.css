@@ -1,0 +1,129 @@
+.command-links,
+.key-list,
+.guide,
+.saved-menu {
+  display: grid;
+  gap: 12px;
+}
+.command-links {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.command-links button,
+.key-list > div,
+.guide .spread,
+.saved-menu label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+.command-links button {
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  color: #2f4a6e;
+  text-align: left;
+}
+.command-links button:hover,
+.command-links button:focus-visible {
+  background: #edf4ff;
+  color: var(--blue);
+}
+.command-links svg {
+  font-size: 11px;
+}
+.guide-mark {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  color: var(--blue);
+  background: #e6efff;
+  border-radius: 14px;
+  font-size: 21px;
+  margin: 6px 0 14px;
+}
+.guide-progress {
+  display: flex;
+  gap: 6px;
+}
+.guide-progress button {
+  height: 16px;
+  flex: 1;
+  position: relative;
+}
+.guide-progress button:before {
+  content: '';
+  position: absolute;
+  inset: 6px 0;
+  background: var(--line);
+  border-radius: 6px;
+}
+.guide-progress button[aria-current]:before {
+  background: var(--blue);
+}
+.guide h3,
+.finder h3 {
+  font-weight: 650;
+}
+.guide h3 {
+  font-size: 19px;
+  margin-top: 6px;
+}
+.guide p {
+  line-height: 1.65;
+  margin: 6px 0 15px;
+}
+.guide .spread {
+  margin-top: 12px;
+}
+.key-list {
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+.key-list kbd {
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: #f6f9fd;
+}
+.saved-menu {
+  font-size: 13px;
+  max-height: min(410px, 75dvh);
+  overflow-y: auto;
+}
+.saved-menu label {
+  justify-content: start;
+}
+.profile > span:last-child {
+  max-width: 153px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (min-width: 901px) {
+  .dense .listing td {
+    padding-block: 6px;
+  }
+}
+@media (max-width: 1200px) {
+  .tools {
+    gap: 9px;
+  }
+  .crumbs > span:nth-of-type(2) {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 1100px) {
+  .tools .help-tool {
+    display: none;
+  }
+}
+@media (max-width: 500px) {
+  .command-links {
+    grid-template-columns: 1fr;
+  }
+}

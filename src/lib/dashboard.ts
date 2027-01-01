@@ -12,6 +12,9 @@ export const sections = {
   placements: 'Placements',
   'follow-ups': 'Follow-ups',
   reports: 'Reports',
+  import: 'Excel Import',
+  help: 'Help & shortcuts',
+  tour: 'Guided tour',
   users: 'Users',
   settings: 'Settings',
   search: 'Global search',
@@ -25,6 +28,7 @@ export const sections = {
 export type Section = keyof typeof sections
 export type DashboardContext = {
   role: Role
+  user: import('./users').User
   masked: boolean
   canLog: boolean
   compact: boolean

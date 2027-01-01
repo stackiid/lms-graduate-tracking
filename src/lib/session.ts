@@ -52,18 +52,23 @@ function restore() {
 }
 type Session = {
   role: Role | undefined
-  login: (role: Role, remember: boolean) => void
+  uid: string
+  login: (role: Role, remember: boolean, uid?: string) => void
   logout: () => void
   simplified: boolean
   setSimple: (simple: boolean) => void
 }
 export const useSession = create<Session>((set) => ({
   role: restore(),
-  login: (role, remember) => {
+  uid: read('lms:uid', !!read(key, true)) ?? restore() ?? '',
+  login: (role, remember, uid = role) => {
+    write('lms:uid', null)
+    write('lms:uid', null, true)
+    write('lms:uid', uid, !remember)
     write(key, null)
     write(key, null, true)
     write(key, role, !remember)
-    set({ role })
+    set({ role, uid })
   },
   logout: () => {
     roles.forEach((role) => {
@@ -72,7 +77,11 @@ export const useSession = create<Session>((set) => ({
     })
     write(key, null)
     write(key, null, true)
-    set({ role: undefined })
+    for (const part of ['filters', 'mask', 'recent'])
+      write('lms:' + part + ':' + useSession.getState().uid, null, true)
+    write('lms:uid', null)
+    write('lms:uid', null, true)
+    set({ role: undefined, uid: '' })
   },
   simplified: read('lms:reduced') === 'true',
   setSimple: (simplified) => {
