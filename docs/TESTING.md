@@ -37,5 +37,5 @@ The browser suite includes responsive layouts and automated accessibility checks
 
 ## Check the host
 
-[Hosting tests](../tests/hosting.test.ts) cover project paths, account sites, Netlify and detached builds. Follow the [deployment checklist](../DEPLOYMENT.md#check-the-published-files) to inspect the actual URLs and hosting behavior after publishing.
+[Hosting tests](../tests/hosting.test.ts) cover Vercel production and preview builds, GitHub Pages paths, Netlify and local builds. Follow the [deployment checklist](../DEPLOYMENT.md#check-the-published-files) to inspect the actual URLs and hosting behavior after publishing.
 

@@ -4,7 +4,7 @@
 
 LMS helps vocational training teams follow a student from registration to employment. Coordinators can see who completed a course, which graduates found work and whose employment still needs a follow-up. Partner reports draw on the same records as the student directory.
 
-[Start using LMS](docs/USER_GUIDE.md) · [Read the metric definitions](docs/REPORTING_METRICS.md) · [Deploy the site](DEPLOYMENT.md)
+[Open LMS](https://lms-graduate-tracking.vercel.app/) · [Start using LMS](docs/USER_GUIDE.md) · [Read the metric definitions](docs/REPORTING_METRICS.md) · [Deploy the site](DEPLOYMENT.md)
 
 **Data stays in the current browser profile.** Each profile starts with fictional records and local accounts. Use fictional information when exploring or sharing the site. The role controls govern the interface, and anyone with access to browser storage can inspect the underlying records.
 
@@ -77,7 +77,7 @@ Install the browser once with `npx playwright install chromium` before running b
 
 ## Publishing
 
-GitHub Actions derives the public Pages address from the repository owner and name. A project site keeps its repository path. An account site uses the domain root. The Netlify build uses the same canonical address when linked to the GitHub repository.
+Vercel hosts the [live application](https://lms-graduate-tracking.vercel.app/). Search engines and social previews use that address across all builds. GitHub Pages and Netlify can serve additional copies of the application.
 
 Pushing commits runs [project checks](.github/workflows/checks.yml). The [Pages workflow](.github/workflows/pages.yml) requires a manual run from the default branch. Follow the [deployment guide](DEPLOYMENT.md) to configure the host and check social links.
 

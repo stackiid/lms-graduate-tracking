@@ -3,17 +3,16 @@ import { readFileSync } from 'node:fs'
 import type { Hosting } from './repository'
 
 export function publicFiles({ canonical, base }: Hosting) {
-  const url = canonical?.href
+  const url = canonical.href
   return {
     'sitemap.xml':
       '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-      (url ? '  <url><loc>' + url + '</loc></url>\n' : '') +
+      '  <url><loc>' +
+      url +
+      '</loc></url>\n' +
       '</urlset>\n',
     'robots.txt':
-      'User-agent: *\nAllow: /\nDisallow: ' +
-      base +
-      '404.html\n' +
-      (url ? 'Sitemap: ' + url + 'sitemap.xml\n' : ''),
+      'User-agent: *\nAllow: /\nDisallow: ' + base + '404.html\n' + 'Sitemap: ' + url + 'sitemap.xml\n',
     '404.html': readFileSync(new URL('./not-found.html', import.meta.url), 'utf8').replaceAll(
       '__BASE__',
       base
@@ -22,15 +21,12 @@ export function publicFiles({ canonical, base }: Hosting) {
 }
 
 export function publicHead(html: string, { canonical, preview }: Hosting) {
-  // An unlinked local checkout has no public identity. Keep its assets relative.
-  if (!canonical)
-    html = html.replace(/<link\s+rel="canonical"[^>]*>|<meta\s+property="og:url"[^>]*>/g, '')
   if (preview)
     html = html.replace(
       'name="robots" content="index,follow"',
       'name="robots" content="noindex,nofollow"'
     )
-  return html.replaceAll('__PUBLIC_ROOT__', canonical?.href ?? './')
+  return html.replaceAll('__PUBLIC_ROOT__', canonical.href)
 }
 
 export function siteFiles(hosting: Hosting): Plugin {

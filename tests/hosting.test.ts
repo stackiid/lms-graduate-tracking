@@ -4,14 +4,14 @@ import { publicFiles, publicHead } from '../build/site'
 import { readFileSync } from 'node:fs'
 
 const source = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
-const address = 'https://academy.github.io/Placement-Desk/'
+const address = 'https://lms-graduate-tracking.vercel.app/'
 it('preserves project case and ignores unrelated site settings in the repository workflow', () => {
   const host = resolveHosting({
     GITHUB_ACTIONS: 'true',
     GITHUB_REPOSITORY: 'Academy/Placement-Desk',
     SITE_URL: 'https://localhost/',
   })
-  expect(host.canonical?.href).toBe(address)
+  expect(host.canonical.href).toBe(address)
   expect(host.base).toBe('/Placement-Desk/')
   const head = publicHead(source, host)
   expect(head).toContain('href="' + address + '"')
@@ -30,7 +30,7 @@ it('uses the same canonical address at Netlify while keeping local navigation at
     URL: 'https://localhost/',
     LMS_PREVIEW: 'true',
   })
-  expect(host.canonical?.href).toBe(address)
+  expect(host.canonical.href).toBe(address)
   const files = publicFiles(host)
   expect(files['404.html']).toContain('href="/"')
   expect(files['robots.txt']).toContain('Sitemap: ' + address + 'sitemap.xml')
@@ -43,16 +43,28 @@ it('recognizes SSH and HTTPS remotes and outputs only the owner and project', ()
     'ssh://git@github.com/Academy/Placement-Desk.git',
     'https://github.com/Academy/Placement-Desk/',
   ]) {
-    expect(resolveHosting({}, () => origin).canonical?.href).toBe(address)
+    expect(pagesRoot(origin)?.pathname).toBe('/Placement-Desk/')
   }
 })
-it('keeps a detached ZIP local and refuses an unresolved hosting target', () => {
-  const host = resolveHosting({}, () => '')
-  expect(publicHead(source, host)).not.toContain('rel="canonical"')
-  expect(publicHead(source, host)).toContain('./social-preview.png')
-  expect(publicFiles(host)['sitemap.xml']).not.toContain('<loc>')
-  expect(() => resolveHosting({ NETLIFY: 'true' }, () => '')).toThrow(/Link the GitHub/)
-  expect(resolveHosting({ SITE_URL: address }, () => '').canonical?.href).toBe(address)
+it('keeps production metadata in a detached archive and on Vercel', () => {
+  for (const env of [{}, { VERCEL: '1', VERCEL_ENV: 'production', VERCEL_URL: 'alias.vercel.app' }]) {
+    const host = resolveHosting(env)
+    expect(host.base).toBe('/')
+    expect(publicHead(source, host)).toContain('rel="canonical" href="' + address + '"')
+    expect(publicHead(source, host)).toContain('content="index,follow"')
+    expect(publicFiles(host)['sitemap.xml']).toContain('<loc>' + address + '</loc>')
+  }
+})
+it('keeps preview deployments out of search without sharing a temporary URL', () => {
+  const host = resolveHosting({ VERCEL: '1', VERCEL_ENV: 'preview', VERCEL_URL: 'preview.vercel.app' })
+  const head = publicHead(source, host)
+  expect(head).toContain('content="noindex,nofollow"')
+  expect(head).toContain('property="og:url" content="' + address + '"')
+  expect(head).not.toContain('preview.vercel.app')
+})
+it('requires a valid repository path for the Pages mirror only', () => {
+  expect(() => resolveHosting({ GITHUB_ACTIONS: 'true' })).toThrow(/GITHUB_REPOSITORY/)
+  expect(resolveHosting({ NETLIFY: 'true' }).base).toBe('/')
 })
 it('rejects malformed repository paths and unrelated hosts', () => {
   for (const value of [

@@ -5,15 +5,17 @@ import path from 'node:path'
 const read = (file) => readFileSync(path.join('dist', file), 'utf8')
 const html = read('index.html')
 const publicUrl = html.match(/rel="canonical"\s+href="([^"]+)"/)?.[1]
-if (process.env.NETLIFY === 'true' || process.env.GITHUB_ACTIONS === 'true')
-  assert.ok(publicUrl, 'Missing public metadata on hosted build')
-const root = new URL(publicUrl ?? 'https://localhost/')
-assert.equal(root.protocol, 'https:')
-assert.ok(root.pathname.endsWith('/'))
-// Netlify serves the same site at its root even when the canonical URL uses a Pages subdirectory.
+assert.equal(publicUrl, 'https://lms-graduate-tracking.vercel.app/')
+const root = new URL(publicUrl)
+// The recovery link stays on the host serving this build.
+const [owner, repo] = (process.env.GITHUB_REPOSITORY ?? '').split('/')
+const pages =
+  process.env.GITHUB_ACTIONS === 'true' && process.env.NETLIFY !== 'true' && process.env.VERCEL !== '1'
+const basePath =
+  pages && repo?.toLowerCase() !== owner.toLowerCase() + '.github.io' ? '/' + repo + '/' : '/'
 const fallback = read('404.html')
 const launch = fallback.match(/<a href="([^"]+)"/)?.[1]
-assert.ok(launch && (launch === '/' || launch === root.pathname))
+assert.equal(launch, basePath)
 const found = new Set()
 function check(file, base = root, folder = root.pathname) {
   if (file.startsWith('data:') || file.startsWith('#')) return
@@ -38,17 +40,12 @@ function meta(name) {
 assert.equal(meta('og:url'), publicUrl)
 for (const tag of ['og:image', 'twitter:image']) {
   const value = meta(tag)
-  assert.equal(value, (publicUrl ?? './') + 'social-preview.png')
+  assert.equal(value, publicUrl + 'social-preview.png')
   assert.ok(meta(tag + ':alt'))
   check(value)
 }
-if (publicUrl) {
-  assert.ok(read('robots.txt').includes('Sitemap: ' + root.href + 'sitemap.xml'))
-  assert.ok(read('sitemap.xml').includes('<loc>' + root.href + '</loc>'))
-} else {
-  assert.ok(!read('robots.txt').includes('Sitemap:'))
-  assert.ok(!read('sitemap.xml').includes('<loc>'))
-}
+assert.ok(read('robots.txt').includes('Sitemap: ' + root.href + 'sitemap.xml'))
+assert.ok(read('sitemap.xml').includes('<loc>' + root.href + '</loc>'))
 assert.ok(!read('sitemap.xml').includes('dashboard'))
 const png = readFileSync('dist/social-preview.png')
 assert.equal(png.readUInt32BE(16), 2400)
@@ -83,4 +80,4 @@ console.log(
     found.size +
     ' distinct references, metadata, social card, bundle sizes and common key patterns.'
 )
-console.log(publicUrl ? 'Canonical URL ' + publicUrl : 'Local build without a linked public repository.')
+console.log('Canonical URL ' + publicUrl)

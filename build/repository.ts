@@ -1,6 +1,3 @@
-import { execFileSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
-
 export function siteRoot(input: string) {
   const url = new URL(input)
   if (
@@ -11,7 +8,9 @@ export function siteRoot(input: string) {
     url.hash ||
     !/^\/[A-Za-z0-9_./~-]*$/.test(url.pathname)
   )
-    throw new Error('SITE_URL must be a public HTTPS URL without credentials, parameters or fragments.')
+    throw new Error(
+      'The site address must be a public HTTPS URL without credentials, parameters or fragments.'
+    )
   if (!url.pathname.endsWith('/')) url.pathname += '/'
   return url
 }
@@ -41,36 +40,18 @@ export function pagesRoot(source: string) {
   return new URL('https://' + host + '/' + (name.toLowerCase() === host ? '' : name + '/'))
 }
 
-function gitOrigin() {
-  if (!existsSync('.git')) return ''
-  try {
-    return execFileSync('git', ['config', '--get', 'remote.origin.url'], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    }).trim()
-  } catch {
-    return ''
-  }
-}
-
 export type Hosting = {
-  canonical?: URL
+  canonical: URL
   base: string
   preview: boolean
 }
-export function resolveHosting(
-  env: Record<string, string | undefined>,
-  getOrigin: () => string = gitOrigin
-): Hosting {
-  const netlify = env.NETLIFY === 'true'
-  const source = env.GITHUB_REPOSITORY || env.REPOSITORY_URL
-  const github = source ? pagesRoot(source) : undefined
-  const canonical = github ?? (env.SITE_URL ? siteRoot(env.SITE_URL) : pagesRoot(getOrigin()))
-  if (!canonical && (netlify || env.GITHUB_ACTIONS === 'true')) {
-    throw Error(
-      'Cannot identify the GitHub Pages address. Link the GitHub repository or set SITE_URL to its Pages URL.'
-    )
-  }
-  const preview = env.LMS_PREVIEW === 'true'
-  return { canonical, base: netlify ? '/' : (canonical?.pathname ?? '/'), preview }
+
+// A mirror can change where files are served, but all shares point to the public site.
+export function resolveHosting(env: Record<string, string | undefined>): Hosting {
+  const canonical = siteRoot('https://lms-graduate-tracking.vercel.app/')
+  const pages = env.GITHUB_ACTIONS === 'true' && env.NETLIFY !== 'true' && env.VERCEL !== '1'
+  const base = pages ? pagesRoot(env.GITHUB_REPOSITORY ?? '')?.pathname : '/'
+  if (!base) throw Error('GitHub Pages requires a valid GITHUB_REPOSITORY.')
+  const preview = env.LMS_PREVIEW === 'true' || env.VERCEL_ENV === 'preview'
+  return { canonical, base, preview }
 }

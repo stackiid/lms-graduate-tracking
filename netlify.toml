@@ -5,7 +5,7 @@
 [build.environment]
   NODE_VERSION = "24"
 
-# GitHub Pages owns the canonical URLs. Keep preview copies out of search results.
+# Vercel owns the canonical URLs. Keep preview copies out of search results.
 [context.deploy-preview.environment]
   LMS_PREVIEW = "true"
 
