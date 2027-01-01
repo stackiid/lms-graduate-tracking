@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#162650" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta
+      name="description"
+      content="Explore training, graduate placements and retention across partner institutions in this local LMS demonstration."
+    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <title>Sign in | LMS Placement System</title>
+    <style>
+      body {
+        margin: 0;
+        background: #f7f9fc;
+      }
+      .boot {
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 14px;
+        min-height: 100dvh;
+        font: 500 14px system-ui;
+        color: #344768;
+      }
+      .boot img {
+        width: 48px;
+      }
+      .boot i {
+        width: 120px;
+        height: 3px;
+        border-radius: 10px;
+        background: #dae4f3;
+        overflow: hidden;
+      }
+      .boot i:after {
+        content: '';
+        display: block;
+        width: 45%;
+        height: 100%;
+        background: #1d4ed8;
+        animation: load 1.1s ease-in-out infinite alternate;
+      }
+      @keyframes load {
+        to {
+          transform: translateX(125%);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot i:after {
+          animation: none;
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div class="boot" role="status"><img src="./favicon.svg" alt="LMS" /><i></i>Opening LMS</div>
+    </div>
+    <noscript>Please enable JavaScript to use the LMS dashboard.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

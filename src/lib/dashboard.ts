@@ -1,0 +1,44 @@
+import { createContext, useContext } from 'react'
+import type { Filters, Student, Summary } from './records'
+import type { Role } from './session'
+export const sections = {
+  students: 'Students',
+  organizations: 'Organizations',
+  courses: 'Courses',
+  instructors: 'Instructors',
+  batches: 'Batches',
+  enrollments: 'Enrollments',
+  placements: 'Placements',
+  'follow-ups': 'Follow-ups',
+  reports: 'Reports',
+  users: 'Users',
+  settings: 'Settings',
+  search: 'Global search',
+  profile: 'My profile',
+  notifications: 'Notifications',
+  student: 'Student overview',
+  log: 'Log follow-up',
+  export: 'Export report',
+}
+export type Section = keyof typeof sections
+export type DashboardContext = {
+  role: Role
+  masked: boolean
+  canLog: boolean
+  compact: boolean
+  filters: Filters
+  setFilters: (next: Filters) => void
+  all: Student[]
+  rows: Student[]
+  stats: Summary
+  active?: Section
+  selected?: Student
+  open: (section?: Section, row?: Student) => void
+  toast: (text: string) => void
+}
+export const Context = createContext<DashboardContext | null>(null)
+export function useDashboard() {
+  const ctx = useContext(Context)
+  if (!ctx) throw new Error('Dashboard provider missing')
+  return ctx
+}
