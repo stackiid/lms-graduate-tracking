@@ -1,5 +1,7 @@
 # LMS Graduate Tracking & Placement System
 
+**This is a PSEB Bootcamp assignment.**
+
 LMS helps vocational training teams follow a student from registration to employment. Coordinators can see who completed a course, which graduates found work and whose employment still needs a follow-up. Partner reports draw on the same records as the student directory.
 
 [Start using LMS](docs/USER_GUIDE.md) · [Read the metric definitions](docs/REPORTING_METRICS.md) · [Deploy the site](DEPLOYMENT.md)
@@ -86,4 +88,6 @@ Pushing commits runs [project checks](.github/workflows/checks.yml). The [Pages 
 - [Privacy](PRIVACY.md) explains browser storage, downloads and optional analytics.
 - [Security](SECURITY.md) describes access limits and issue reporting.
 
-[Third-party notices](public/licenses/) cover the bundled libraries and fonts. The repository does not specify a license for the application source.
+## Licence
+
+The application source is available under the [MIT Licence](LICENCE). [Third-party notices](public/licenses/) cover the bundled libraries and fonts.
